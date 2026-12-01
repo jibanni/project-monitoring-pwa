@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { defaultRpmesSheet, parseRpmesValues, readRpmesSourceLinks, rpmesCsvUrl, rpmesSourceKey, rpmesSpreadsheetId, RPMES_COHORTS, RPMES_PROVINCES, sbdpCodeCohort, sbdpOfficialCohort, summarizeByLgu } from '../src/utils/rpmesStatusComparison.ts'
+import { defaultRpmesSheet, parseRpmesValues, readRpmesSourceLinks, resolveRpmesSheet, rpmesCsvUrl, rpmesProvince, rpmesSourceKey, rpmesSpreadsheetId, RPMES_COHORTS, RPMES_PROVINCES, sbdpCodeCohort, sbdpOfficialCohort, summarizeByLgu } from '../src/utils/rpmesStatusComparison.ts'
 import { getCanonicalProjectLgu } from '../src/data/region10Directory.ts'
 
 const entry = (municipality, barangay, status, province = 'Bukidnon') => ({ municipality, barangay, status, province })
@@ -54,7 +54,7 @@ test('accepts direct Google Sheets links and builds the Form 2 request independe
 
 test('matches all eight cohorts and validates the sheet year and UA independently', () => {
   assert.equal(RPMES_COHORTS.length, 8)
-  assert.equal(RPMES_PROVINCES.length, 5)
+  assert.equal(RPMES_PROVINCES.length, 7)
   for (const value of RPMES_COHORTS) {
     const code = value.endsWith('-UA') ? `SBDP-UA-${value.slice(0, 4)}-01` : `SBDP-${value}-01`
     assert.equal(sbdpCodeCohort(code), value)
@@ -87,4 +87,40 @@ test('uses official project codes when stored program names collapse regular SBD
   assert.equal(sbdpOfficialCohort({ ...base, funding_source: 'LGSF - SBDP UA', subaybayan_project_code: 'SBDP-2024-10-01' }), '2024-UA')
   assert.equal(sbdpOfficialCohort({ ...base, subaybayan_project_code: 'SBDP-UA-2025-10-01' }), undefined)
   assert.equal(sbdpOfficialCohort({ ...base, subaybayan_project_code: 'SBDP-2024-10-01', pms10_progress_source: 'onsite' }), undefined)
+})
+
+
+test('recognizes HUCs independently of provincial labels in imported official records', () => {
+  assert.equal(rpmesProvince('Iligan City', 'CITY OF ILIGAN'), 'Iligan City')
+  assert.equal(rpmesProvince('Lanao del Norte', 'CITY OF ILIGAN'), 'Iligan City')
+  assert.equal(rpmesProvince('Misamis Oriental', 'CITY OF CAGAYAN DE ORO'), 'Cagayan de Oro City')
+  assert.equal(rpmesProvince('CDO'), 'Cagayan de Oro City')
+  assert.equal(rpmesProvince('Lanao del Norte', 'TAGOLOAN'), 'Lanao del Norte')
+})
+
+test('splits mixed province and HUC Form 2 rows without double-counting', () => {
+  const rows = [
+    ['SBDP-2024-10-35-04-042-01', 'Lanao del Norte', 'CITY OF ILIGAN', 'LANIPAO', 'Completed'],
+    ['SBDP-2024-10-35-04-033-01', 'Lanao del Norte', 'CITY OF ILIGAN', 'DULAG', 'Ongoing (31–60%)'],
+    ['SBDP-2024-10-35-20-001-01', 'Lanao del Norte', 'Tagoloan', 'BARANGAY 1', 'Ongoing'],
+  ]
+  const huc = parseRpmesValues(rows, 'Iligan City', '2024')
+  const province = parseRpmesValues(rows, 'Lanao del Norte', '2024')
+  assert.equal(huc.length, 2)
+  assert.equal(province.length, 1)
+  assert.deepEqual(huc.map((row) => row.barangay), ['LANIPAO', 'DULAG'])
+  assert.equal(province[0].municipality, 'Tagoloan')
+  assert.equal(summarizeByLgu(huc, [], getCanonicalProjectLgu)[0].lgu, 'Iligan City')
+  assert.equal(summarizeByLgu(province, [], getCanonicalProjectLgu)[0].lgu, 'Tagoloan')
+})
+
+test('reuses province workbooks for HUCs unless overridden or explicitly cleared', () => {
+  const ldn = 'lanao-2024-workbook-123456789'
+  const huc = 'iligan-2024-workbook-12345678'
+  const links = { [rpmesSourceKey('2024', 'Lanao del Norte')]: ldn }
+  assert.equal(resolveRpmesSheet(links, '2024', 'Iligan City'), ldn)
+  assert.equal(resolveRpmesSheet({ ...links, [rpmesSourceKey('2024', 'Iligan City')]: huc }, '2024', 'Iligan City'), huc)
+  assert.equal(resolveRpmesSheet({ ...links, [rpmesSourceKey('2024', 'Iligan City')]: null }, '2024', 'Iligan City'), undefined)
+  assert.equal(resolveRpmesSheet({ [rpmesSourceKey('2025', 'Misamis Oriental')]: 'misor-workbook-1234567891234' }, '2025', 'Cagayan de Oro City'), 'misor-workbook-1234567891234')
+  assert.equal(resolveRpmesSheet({}, '2025', 'Cagayan de Oro City'), defaultRpmesSheet('2025', 'Misamis Oriental'))
 })

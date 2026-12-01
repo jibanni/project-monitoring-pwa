@@ -8,7 +8,7 @@ import { canViewProject } from '../utils/aorAccess'
 import { getPmsProjectStatus } from '../utils/projectStatus'
 import {
   DEFAULT_RPMES_PROGRAM, parseRpmesValues, readRpmesSourceLinks, resolveRpmesSheet, rpmesCsvUrl,
-  rpmesProvince, rpmesSourceKey, rpmesSpreadsheetId, RPMES_PROVINCES,
+  rpmesProvince, rpmesSourceKey, rpmesSpreadsheetId, rpmesWorkbookSource, RPMES_PROVINCES,
   rpmesOfficialCohort, rpmesYearOptions, SUMMARY_COLUMNS, summarizeByLgu, text,
   type RpmesCohort, type RpmesProvince, type RpmesSourceKey, type RpmesSourceLinks, type StatusEntry,
 } from '../utils/rpmesStatusComparison'
@@ -99,7 +99,7 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
   const comparisonLabel = `${isUa ? 'SBDP-UA' : 'SBDP'} ${reportingYear}`.trim()
 
   const official = useMemo(() => officialProjects.flatMap((project): StatusEntry[] => {
-    const province = rpmesProvince(project.province)
+    const province = rpmesProvince(project.province, project.municipality)
     if (!cohort || !province || rpmesOfficialCohort(project, program) !== cohort) return []
     return [{ province, municipality: text(project.municipality), barangay: text(project.barangay), status: getPmsProjectStatus(project) }]
   }), [officialProjects, cohort, program])
@@ -107,8 +107,8 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
   const requested = selected ? [selected] : RPMES_PROVINCES
   const sourceFor = (province: RpmesProvince) => cohort ? resolveRpmesSheet(links, cohort, province, program) : undefined
   const configured = requested.flatMap((province) => {
-    const id = sourceFor(province)
-    return id && cohort ? [{ province, id, key: rpmesSourceKey(cohort, province, program) }] : []
+    const source = cohort ? rpmesWorkbookSource(links, cohort, province, program) : undefined
+    return source && cohort ? [{ province, id: source.id, inheritedFrom: source.inheritedFrom, key: rpmesSourceKey(cohort, province, program) }] : []
   })
   const missing = cohort ? requested.filter((province) => !sourceFor(province)) : []
   const failed = configured.filter(({ key }) => errors.includes(key))
@@ -127,7 +127,7 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
     if (group) group.push(row)
     else byProvince.set(row.province, [row])
   }
-  const provinceCount = new Set(compared.map((row) => row.province)).size
+  const areaCount = new Set(compared.map((row) => row.province)).size
 
   function resetComparisonSelection() {
     setNotice('')
@@ -220,7 +220,7 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
       const xlsx = await import('xlsx')
       const workbook = xlsx.utils.book_new()
       const summary = xlsx.utils.aoa_to_sheet([
-        ['Province', 'LGU', ...SUMMARY_COLUMNS.flatMap(({ label }) => sources.map((source) => `${label} — ${sourceNames[source]}`))],
+        ['Province / HUC', 'LGU', ...SUMMARY_COLUMNS.flatMap(({ label }) => sources.map((source) => `${label} — ${sourceNames[source]}`))],
         ...compared.map((row) => [row.province, row.lgu, ...SUMMARY_COLUMNS.flatMap(({ key }) => sources.map((source) => row[source][key]))]),
       ])
       summary['!cols'] = [24, 23, ...SUMMARY_COLUMNS.flatMap(() => [26, 24])].map((wch) => ({ wch }))
@@ -239,7 +239,7 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
         ['Status grouping', 'Preparation and procurement count as Not Yet Started. Other or blank statuses stay in total projects.'],
         ['Barangays', 'Distinct nonblank barangays per LGU and source.'],
         [],
-        ['Province', 'RPMES sheet read (PHT)', 'Google Sheets source'],
+        ['Province / HUC', 'RPMES sheet read (PHT)', 'Google Sheets source'],
         ...ready.map(({ province, key }) => [province, dateLabel(sheets[key]!.checkedAt),
           `https://docs.google.com/spreadsheets/d/${sheets[key]!.spreadsheetId}/edit`]),
         ...requested.filter((province) => !readyProvinces.has(province)).map((province) => [province, sourceFor(province) ? 'Not loaded; not included' : 'No RPMES link; not included']),
@@ -280,7 +280,7 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
             <option value="">Select year</option>
             {yearOptions.map((value) => <option value={value} key={value}>FY {value}</option>)}
           </select></label>
-          <label>Province <select aria-label="Province" value={selected} disabled={loading}
+          <label>Province / HUC <select aria-label="Province / HUC" value={selected} disabled={loading}
             onChange={(event) => {
               const province = event.target.value as RpmesProvince | ''
               viewSession.update({ selected: province })
@@ -289,7 +289,7 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
               setImportError('')
               setNotice('')
             }}>
-            <option value="">All five provinces</option>
+            <option value="">All 5 provinces + 2 HUCs</option>
             {RPMES_PROVINCES.map((province) => <option key={province}>{province}</option>)}
           </select></label>
         </div>
@@ -321,18 +321,19 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
         </div>
       </div>
       {cohort && <div className="rpmes-link-status">
-        <strong>{configured.length} of {requested.length} {requested.length === 1 ? 'province' : 'provinces'} linked</strong>
-        {missing.length > 0 && <span>No link yet for {missing.join(', ')}. Unlinked provinces are excluded from totals.</span>}
+        <strong>{configured.length} of {requested.length} reporting {requested.length === 1 ? 'area' : 'areas'} linked</strong>
+        {missing.length > 0 && <span>No link yet for {missing.join(', ')}. Unlinked areas are excluded from totals.</span>}
+        {configured.some(({ inheritedFrom }) => inheritedFrom) && <span>HUC sheets may use the linked provincial workbook; HUC projects are counted separately.</span>}
       </div>}
       {auth.isAdmin && <RpmesLinkManager open={managerOpen} disabled={loading} yearOptions={yearOptions}
         initialYear={reportingYear} links={links} onSave={saveManagedLinks} />}
       {importOpen && <form id="rpmes-import-link" className="rpmes-import" onSubmit={importLink}>
-        <p><strong>Link a province workbook for {comparisonLabel}</strong></p>
+        <p><strong>Link a province or HUC workbook for {comparisonLabel}</strong></p>
         <p>Use the standard RPMES Form 2 tab for this program and year. The sheet may contain both regular and UA projects. Only the selected funding type is compared. Links are saved in this browser.</p>
         <div className="rpmes-comparison-controls rpmes-import-fields">
-          <label>RPMES province <select aria-label="RPMES province" value={importProvince} disabled={loading} required
+          <label>RPMES reporting area <select aria-label="RPMES reporting area" value={importProvince} disabled={loading} required
             onChange={(event) => setImportProvince(event.target.value as RpmesProvince | '')}>
-            <option value="">Select a province</option>
+            <option value="">Select a province or HUC</option>
             {RPMES_PROVINCES.map((province) => <option key={province}>{province}</option>)}
           </select></label>
           <label className="rpmes-link-field">Google Sheets link <input aria-label="Google Sheets link" type="url" required maxLength={2048} value={importUrl}
@@ -359,7 +360,7 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
       {usingCachedProjects && <p role="status">PMS SubayBAYAN is showing cached records.</p>}
       <div className="rpmes-results-bar">
         <div className="rpmes-summary" role="group" aria-label="Comparison totals">
-          <div><strong>{compared.length}</strong> {compared.length === 1 ? 'LGU' : 'LGUs'} <span>· {provinceCount} {provinceCount === 1 ? 'province' : 'provinces'}</span></div>
+          <div><strong>{compared.length}</strong> {compared.length === 1 ? 'LGU' : 'LGUs'} <span>· {areaCount} {areaCount === 1 ? 'area' : 'areas'}</span></div>
           <div><strong>{subayProjectCount}</strong> PMS {subayProjectCount === 1 ? 'project' : 'projects'}</div>
           <div><strong>{rpmesProjectCount}</strong> RPMES {rpmesProjectCount === 1 ? 'project' : 'projects'}</div>
           <div><strong>{differing.length}</strong> {differing.length === 1 ? 'LGU differs' : 'LGUs differ'}</div>
@@ -380,7 +381,7 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
           </colgroup>
           <thead>
             <tr>
-              <th scope="col">Province</th><th scope="col">LGU</th>
+              <th scope="col">Province / HUC</th><th scope="col">LGU</th>
               {SUMMARY_COLUMNS.map(({ key }) => <th scope="col" key={key}>{metricLabels[key]}</th>)}
             </tr>
           </thead>

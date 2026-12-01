@@ -1,6 +1,15 @@
 import { baseFundingProgram, CANONICAL_PROGRAMS, fundingProgramCodePrefixes, getProjectFundingProgram, projectCodeHasUa, UA_PROGRAM_SUFFIX } from './program.ts'
+import { getCanonicalProjectProvinceOrHuc } from '../data/region10Directory.ts'
 
-export const RPMES_PROVINCES = ['Bukidnon', 'Camiguin', 'Lanao del Norte', 'Misamis Occidental', 'Misamis Oriental'] as const
+// Keep the legacy symbol for link-key compatibility; it now covers five provinces and two HUCs.
+export const RPMES_PROVINCES = [
+  'Bukidnon', 'Camiguin', 'Lanao del Norte', 'Misamis Occidental', 'Misamis Oriental',
+  'Iligan City', 'Cagayan de Oro City',
+] as const
+export const RPMES_HUC_PARENT = {
+  'Iligan City': 'Lanao del Norte',
+  'Cagayan de Oro City': 'Misamis Oriental',
+} as const satisfies Partial<Record<(typeof RPMES_PROVINCES)[number], (typeof RPMES_PROVINCES)[number]>>
 export type RpmesProvince = (typeof RPMES_PROVINCES)[number]
 export const RPMES_COHORTS = ['2024', '2024-UA', '2025', '2025-UA', '2026', '2026-UA', '2027', '2027-UA'] as const
 export type RpmesCohort = `${number}` | `${number}-UA`
@@ -27,9 +36,24 @@ export type RpmesSourceKey = ReturnType<typeof rpmesSourceKey>
 // null explicitly removes a link, including built-in and migrated links.
 export type RpmesSourceLinks = Partial<Record<RpmesSourceKey, string | null>>
 
+export function rpmesWorkbookSource(links: RpmesSourceLinks, cohort: RpmesCohort, province: RpmesProvince, program = DEFAULT_RPMES_PROGRAM) {
+  const explicit = links[rpmesSourceKey(cohort, province, program)]
+  if (explicit === null) return undefined // An explicitly cleared HUC link must not silently fall back.
+  const own = explicit ?? defaultRpmesSheet(cohort, province, program)
+  if (own) return { id: own, inheritedFrom: null as RpmesProvince | null }
+
+  // A provincial Form 2 often includes a highly urbanized city's project rows.
+  // Reuse the existing sheet without silently classifying its HUC rows as provincial.
+  const parent = RPMES_HUC_PARENT[province as keyof typeof RPMES_HUC_PARENT] as RpmesProvince | undefined
+  if (!parent) return undefined
+  const inherited = links[rpmesSourceKey(cohort, parent, program)]
+  if (inherited === null) return undefined
+  const id = inherited ?? defaultRpmesSheet(cohort, parent, program)
+  return id ? { id, inheritedFrom: parent } : undefined
+}
+
 export function resolveRpmesSheet(links: RpmesSourceLinks, cohort: RpmesCohort, province: RpmesProvince, program = DEFAULT_RPMES_PROGRAM) {
-  const id = links[rpmesSourceKey(cohort, province, program)]
-  return id === null ? undefined : id ?? defaultRpmesSheet(cohort, province, program)
+  return rpmesWorkbookSource(links, cohort, province, program)?.id
 }
 
 export const RPMES_LINK_VARIANTS = [
@@ -100,9 +124,17 @@ export const SUMMARY_COLUMNS = [
 export const text = (value: unknown) => String(value ?? '').trim()
 export const projectCodeKey = (value: unknown) => text(value).toUpperCase().replace(/\s+/g, '').replace(/[‐‑‒–—]/g, '-')
 
-export function rpmesProvince(value: unknown) {
-  const normalized = text(value).replace(/^province\s+of\s+/i, '').replace(/\s+/g, ' ').toLowerCase()
-  return RPMES_PROVINCES.find((province) => province.toLowerCase() === normalized)
+export function rpmesProvince(value: unknown, municipality?: unknown): RpmesProvince | undefined {
+  // HUC recognition takes precedence over province labels (e.g. Iligan listed in
+  // a Lanao del Norte workbook). This keeps HUC totals outside provincial totals.
+  const canonical = getCanonicalProjectProvinceOrHuc(value, municipality)
+  return RPMES_PROVINCES.find((area) => area.toLowerCase() === canonical.toLowerCase())
+}
+
+function sameWorkbookArea(left: RpmesProvince, right: RpmesProvince) {
+  if (left === right) return true
+  const hucParents: Partial<Record<RpmesProvince, RpmesProvince>> = RPMES_HUC_PARENT
+  return hucParents[left] === right || hucParents[right] === left
 }
 
 function validRpmesCohort(value: string): value is RpmesCohort {
@@ -195,17 +227,21 @@ export function rpmesCsvUrl(spreadsheetId: string) {
 
 export function parseRpmesValues(rows: unknown[][], province: RpmesProvince, cohort: RpmesCohort, program = DEFAULT_RPMES_PROGRAM): StatusEntry[] {
   const usable = rows.filter((row) => Boolean(text(row[0])))
-  if (!usable.length || usable.some((row) => rpmesProvince(row[1]) !== province || !text(row[2]))) {
-    throw new Error(`RPMES Form 2 must contain project rows for ${province} with an LGU on each row.`)
+  const coded = usable.map((row) => ({
+    row, selection: rpmesCodeCohort(row[0], program), area: rpmesProvince(row[1], row[2]),
+  }))
+  if (!usable.length || coded.some(({ row, area }) => !text(row[2]) || !area || !sameWorkbookArea(area, province))) {
+    throw new Error(`RPMES Form 2 must contain valid project rows for ${province} (or its associated province/HUC), each with an LGU.`)
   }
-  const coded = usable.map((row) => ({ row, selection: rpmesCodeCohort(row[0], program) }))
   const year = cohort.slice(0, 4)
   if (coded.some(({ selection }) => selection?.slice(0, 4) !== year)) {
     throw new Error(`RPMES Form 2 contains codes that do not match ${program} ${year}. Check the program, year and UA designation.`)
   }
-  const matching = coded.filter(({ selection }) => selection === cohort).map(({ row }) => row)
+  // One workbook may report both a province and its HUC. Never count the same
+  // row in both: only retain rows assigned to the requested reporting area.
+  const matching = coded.filter(({ selection, area }) => selection === cohort && area === province).map(({ row }) => row)
   if (!matching.length) {
-    throw new Error(`No ${program} ${cohort} project codes were found in RPMES Form 2. Check the reporting year and UA designation.`)
+    throw new Error(`No ${program} ${cohort} projects for ${province} were found in RPMES Form 2. Check the reporting area, year and UA designation.`)
   }
   if (new Set(matching.map((row) => projectCodeKey(row[0]))).size !== matching.length) {
     throw new Error('RPMES Form 2 contains duplicate project codes for this selection.')

@@ -54,7 +54,7 @@ export default function RpmesLinkManager({ open, disabled, yearOptions, initialY
     <div className="rpmes-link-manager-heading">
       <div>
         <h2 id={`${id}-title`}>Manage RPMES Links</h2>
-        <p>Paste or edit the Google Sheets link for each province and program. You can edit several years before saving.</p>
+        <p>Paste or edit a Google Sheets link for each province, HUC, and program. HUCs can reuse their parent province's workbook if no separate link is set.</p>
       </div>
       <label className="rpmes-link-manager-year">Link reporting year
         <select aria-label="Link reporting year" value={year} disabled={disabled} onChange={(event) => {
@@ -69,7 +69,7 @@ export default function RpmesLinkManager({ open, disabled, yearOptions, initialY
     {year ? <div className="rpmes-link-manager-table-wrap">
       <table className="rpmes-link-manager-table" aria-label={`RPMES links for FY ${year}`}>
         <thead><tr>
-          <th scope="col">Province</th>
+          <th scope="col">Province / HUC</th>
           {RPMES_LINK_VARIANTS.map(({ label }) => <th scope="col" key={label} data-preserve-case>{label}</th>)}
         </tr></thead>
         <tbody>{RPMES_PROVINCES.map((province) => <tr key={province}>
