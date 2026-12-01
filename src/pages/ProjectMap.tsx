@@ -1197,6 +1197,7 @@ export default function ProjectMap() {
       lgu: getCanonicalProjectLgu(project.province, project.municipality) || project.municipality || '',
       latitude: project.displayLatitude,
       longitude: project.displayLongitude,
+      gpsSource: project.coordinateSource === 'update' ? 'Field inspection GPS' : 'Project registry GPS',
     }]
   }), [projects, routeStopIds])
 
