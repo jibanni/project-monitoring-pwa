@@ -29,6 +29,7 @@ type Props = {
   source: 'official' | 'onsite'
   officialBatchAt: string | null
   officialBatchChecked: boolean
+  latestScopedRecordAt: string | null
   projects: ExplorerProject[]
   areas: ExplorerArea[]
   statusSelection: string | null
@@ -66,6 +67,7 @@ export default function ExecutivePortfolioExplorer({
   source,
   officialBatchAt,
   officialBatchChecked,
+  latestScopedRecordAt,
   projects,
   areas,
   statusSelection,
@@ -159,14 +161,16 @@ export default function ExecutivePortfolioExplorer({
         <span
           className="exec-insights-freshness"
           title={source === 'official'
-            ? 'Latest recorded PMS10 SubayBAYAN import batch; this is not the reporting date of every project. Import history visibility depends on access permissions.'
+            ? 'Latest recorded PMS10 SubayBAYAN import batch; this is not the reporting date of every project. When import history is restricted, the latest accessible PMS record modification date is shown instead, clearly labeled.'
             : 'Latest field inspection recorded in the accessible Actual On-Site projects; it is not an official SubayBAYAN import.'}
         >
           {source === 'official'
             ? officialBatchAt
               ? `SubayBAYAN import: ${formatPhtTimestamp(officialBatchAt)} PHT`
               : officialBatchChecked
-                ? 'SubayBAYAN import: unavailable'
+                ? latestScopedRecordAt
+                  ? `PMS record modified: ${formatPhtTimestamp(latestScopedRecordAt.slice(0, 10))} · import history restricted`
+                  : 'SubayBAYAN import: unavailable'
                 : 'Checking import history…'
             : `Latest field inspection: ${inspectionTimestamp || 'unavailable'}`}
         </span>
