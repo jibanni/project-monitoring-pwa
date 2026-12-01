@@ -1,0 +1,350 @@
+/* PMS10 Institutional Desktop Sidebar · December 2026
+ * Presentation-only; mobile bottom navigation and route logic are untouched.
+ */
+@media (min-width: 1024px) {
+  html body #root .app-desktop-sidebar {
+    background: linear-gradient(180deg, #102d53 0%, #0a2c54 52%, #0b3968 100%) !important;
+    border-right: 1px solid rgba(180, 205, 232, .16);
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-brand-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 7px !important;
+    min-height: 83px !important;
+    padding: 14px 10px 11px !important;
+    border-bottom: 1px solid rgba(208, 225, 244, .11) !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-brand {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    max-width: calc(100% - 40px) !important;
+    min-width: 0 !important;
+    padding: 5px 2px !important;
+    gap: 8px !important;
+    border-radius: 10px !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-logo-wrap {
+    flex: 0 0 40px;
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    border-radius: 50% !important;
+    box-shadow: 0 4px 12px rgba(3, 20, 43, .18) !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-logo {
+    width: 40px !important;
+    height: 40px !important;
+    object-fit: contain;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-brand-copy {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-brand-copy strong {
+    color: #fff !important;
+    font-size: 17px !important;
+    font-weight: 850 !important;
+    letter-spacing: -.015em !important;
+    line-height: 1.05 !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-brand-copy strong .app-sidebar-brand-ten {
+    display: inline !important;
+    color: #f2b84e !important;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    line-height: inherit !important;
+    letter-spacing: inherit !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-brand-copy > .app-sidebar-brand-subtitle {
+    display: block !important;
+    overflow: hidden !important;
+    color: #b6cce5 !important;
+    font-size: 10.3px !important;
+    font-weight: 500 !important;
+    line-height: 1.2 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-top-collapse {
+    flex: 0 0 33px !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 33px !important;
+    min-width: 33px !important;
+    height: 33px !important;
+    min-height: 33px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid rgba(200, 220, 240, .20) !important;
+    border-radius: 10px !important;
+    background: rgba(230, 242, 255, .065) !important;
+    color: #d3e1f1 !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-top-collapse:hover {
+    background: rgba(230, 242, 255, .15) !important;
+    border-color: rgba(230, 242, 255, .34) !important;
+    color: #fff !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-top-collapse svg {
+    width: 17px !important;
+    height: 17px !important;
+    min-width: 17px !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-nav {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 11px 10px 14px !important;
+    overscroll-behavior: contain;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-nav-group {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 3px;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-nav-group + .app-sidebar-nav-group {
+    padding-top: 5px;
+    border-top: 1px solid rgba(181, 205, 234, .1);
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-nav-group .app-sidebar-section-label {
+    display: block;
+    margin: 7px 11px 5px !important;
+    color: #d6a14b !important;
+    font-size: 10px !important;
+    font-weight: 760 !important;
+    line-height: 1.2 !important;
+    letter-spacing: .105em !important;
+    opacity: 1 !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-link {
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 42px !important;
+    gap: 11px !important;
+    padding: 8px 11px !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    color: #bdd0e5 !important;
+    font-weight: 650 !important;
+    transition: background 150ms ease, border-color 150ms ease, color 150ms ease !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-link:hover {
+    transform: none !important;
+    border-color: rgba(201, 220, 243, .10) !important;
+    background: rgba(223, 235, 251, .085) !important;
+    color: #fff !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-link.active {
+    border-color: rgba(184, 209, 240, .22) !important;
+    background: linear-gradient(90deg, rgba(58, 103, 152, .53), rgba(69, 118, 168, .30)) !important;
+    color: #fff !important;
+    box-shadow: inset 0 0 0 1px rgba(185, 215, 246, .03) !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-link.active::before {
+    left: -10px !important;
+    top: 10px !important;
+    bottom: 10px !important;
+    width: 3px !important;
+    border-radius: 0 3px 3px 0 !important;
+    background: #f1b14d !important;
+    box-shadow: none !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-link-icon {
+    flex: 0 0 20px !important;
+    width: 20px !important;
+    min-width: 20px !important;
+    height: 20px !important;
+    opacity: .95;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-link-icon svg {
+    display: block;
+    width: 19px !important;
+    height: 19px !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-link-label {
+    font-size: 13.5px !important;
+    font-weight: 650 !important;
+    line-height: 1.28 !important;
+    letter-spacing: 0 !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-link:focus-visible,
+  html body #root .app-desktop-sidebar .app-sidebar-top-collapse:focus-visible,
+  html body #root .app-desktop-sidebar .app-sidebar-user-logout:focus-visible {
+    outline: 2px solid #f5c76b !important;
+    outline-offset: 2px !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-user-panel {
+    grid-template-columns: 34px minmax(0, 1fr) 30px !important;
+    gap: 9px !important;
+    margin: 0 11px 5px !important;
+    padding: 9px 3px !important;
+    border-top: 1px solid rgba(205, 225, 245, .12) !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-user-avatar {
+    width: 34px !important;
+    height: 34px !important;
+    font-size: .6rem !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-user-copy strong {
+    font-size: .7rem !important;
+    font-weight: 760 !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-user-copy span {
+    font-size: .56rem !important;
+    letter-spacing: .045em !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-user-logout {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  html body #root .app-desktop-sidebar:not(.is-collapsed) .app-sidebar-footer {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    min-height: 54px !important;
+    gap: 0 !important;
+    padding: 9px 15px !important;
+    border-top: 1px solid rgba(205, 225, 245, .1) !important;
+    background: rgba(0, 15, 36, .15) !important;
+  }
+
+  html body #root .app-desktop-sidebar:not(.is-collapsed) .app-sidebar-office {
+    width: 100% !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+
+  html body #root .app-desktop-sidebar:not(.is-collapsed) .app-sidebar-office-copy {
+    overflow: hidden !important;
+    gap: 3px !important;
+  }
+
+  html body #root .app-desktop-sidebar:not(.is-collapsed) .app-sidebar-office-copy strong {
+    font-size: 10.8px !important;
+    font-weight: 730 !important;
+  }
+
+  html body #root .app-desktop-sidebar:not(.is-collapsed) .app-sidebar-office-copy > .app-sidebar-office-system {
+    display: block !important;
+    margin: 0 !important;
+    color: #9fb8d2 !important;
+    font-size: 10px !important;
+    line-height: 1.15 !important;
+  }
+
+  /* True icon rail when collapsed, with semantic section boundaries. */
+  html body #root .app-desktop-sidebar.is-collapsed .app-sidebar-brand-row {
+    min-height: 122px !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding: 12px 8px 11px !important;
+  }
+
+  html body #root .app-desktop-sidebar.is-collapsed .app-sidebar-brand {
+    flex: 0 0 48px !important;
+    width: 48px !important;
+    max-width: 48px !important;
+    height: 48px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+
+  html body #root .app-desktop-sidebar.is-collapsed .app-sidebar-top-collapse {
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+  }
+
+  html body #root .app-desktop-sidebar.is-collapsed .app-sidebar-nav {
+    align-items: stretch !important;
+    gap: 9px !important;
+    padding: 9px 0 14px !important;
+  }
+
+  html body #root .app-desktop-sidebar.is-collapsed .app-sidebar-nav-group {
+    width: 100%;
+    align-items: center !important;
+    gap: 5px !important;
+  }
+
+  html body #root .app-desktop-sidebar.is-collapsed .app-sidebar-section-label {
+    display: none !important;
+  }
+
+  html body #root .app-desktop-sidebar.is-collapsed .app-sidebar-nav-group + .app-sidebar-nav-group {
+    padding-top: 11px;
+    border-top: 1px solid rgba(205, 225, 245, .14);
+  }
+
+  html body #root .app-desktop-sidebar.is-collapsed .app-sidebar-link {
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    border-radius: 11px !important;
+  }
+
+  html body #root .app-desktop-sidebar.is-collapsed .app-sidebar-link.active::before {
+    left: calc((44px - var(--app-sidebar-w, 78px)) / 2 - 1px) !important;
+    top: 11px !important;
+    bottom: 11px !important;
+  }
+
+  html body #root .app-desktop-sidebar.is-collapsed .app-sidebar-user-panel {
+    grid-template-columns: 1fr !important;
+    justify-items: center !important;
+    padding-top: 8px !important;
+    margin: 0 8px 6px !important;
+  }
+
+  html body #root .app-desktop-sidebar.is-collapsed .app-sidebar-footer {
+    display: none !important;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .app-desktop-sidebar .app-sidebar-link,
+  .app-desktop-sidebar .app-sidebar-top-collapse {
+    transition: none !important;
+  }
+}
