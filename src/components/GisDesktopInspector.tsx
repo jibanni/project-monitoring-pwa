@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { GisAlert, GisGpsReview } from '../utils/gisDesktopAnalysis'
 import GisValidationManagementSummary, { getGisSummaryKey, type GisSummaryFocus } from './GisValidationManagementSummary'
+import GisInspectionRoutePlanner from './GisInspectionRoutePlanner'
+import type { InspectionRouteStop } from '../utils/inspectionRoute'
+import { MAX_INSPECTION_STOPS } from '../utils/inspectionRoute'
 
 export type GisDeskLayer = 'street' | 'satellite' | 'terrain'
 export type GisDeskGpsFilter = 'all' | 'mapped' | 'missing' | 'review' | 'inspection' | 'registry'
@@ -35,6 +38,9 @@ export function GisDesktopToolbar({
   onInspectionMarkers,
   showClusters,
   onClusters,
+  routeOpen,
+  routeCount,
+  onRouteToggle,
   displayed,
   reviewed,
   alerted,
@@ -47,6 +53,9 @@ export function GisDesktopToolbar({
   onInspectionMarkers: (value: boolean) => void
   showClusters: boolean
   onClusters: (value: boolean) => void
+  routeOpen: boolean
+  routeCount: number
+  onRouteToggle: () => void
   displayed: number
   reviewed: number
   alerted: number
@@ -85,6 +94,10 @@ export function GisDesktopToolbar({
       </div>
     </div>
     <div className="pm-gis-tools-end">
+      <button className="pm-gis-route-action" type="button" aria-pressed={routeOpen}
+        onClick={onRouteToggle} title="Build an inspection itinerary using mapped project coordinates">
+        {routeOpen ? 'Close Route' : `Plan Route${routeCount ? ` · ${routeCount}` : ''}`}
+      </button>
       <div className="pm-gis-tools-counts" aria-label="GIS totals in selected filters">
         <span><strong>{displayed.toLocaleString('en-PH')}</strong> mapped</span>
         <span><strong>{reviewed.toLocaleString('en-PH')}</strong> GPS review</span>
@@ -103,11 +116,27 @@ export function GisDesktopSidebar({
   selectedId,
   onSelect,
   gpsOnly,
+  routeOpen,
+  routeStops,
+  onRouteToggleStop,
+  onRouteMove,
+  onRouteClear,
+  onRouteSuggest,
+  onRouteFit,
+  onRouteClose,
 }: {
   rows: GisDesktopRow[]
   selectedId: string
   onSelect: (id: string) => void
   gpsOnly: boolean
+  routeOpen: boolean
+  routeStops: InspectionRouteStop[]
+  onRouteToggleStop: (id: string) => void
+  onRouteMove: (id: string, direction: -1 | 1) => void
+  onRouteClear: () => void
+  onRouteSuggest: () => void
+  onRouteFit: () => void
+  onRouteClose: () => void
 }) {
   const [tab, setTab] = useState<'projects' | 'gps' | 'alerts'>('projects')
   const [reviewExpanded, setReviewExpanded] = useState('')
@@ -151,6 +180,15 @@ export function GisDesktopSidebar({
   }, [selectedId, tab])
 
   return <div className="pm-gis-extended-side">
+    {routeOpen && <GisInspectionRoutePlanner
+      stops={routeStops}
+      onRemove={onRouteToggleStop}
+      onMove={onRouteMove}
+      onClear={onRouteClear}
+      onSuggestOrder={onRouteSuggest}
+      onZoomRoute={onRouteFit}
+      onClose={onRouteClose}
+    />}
     <nav className="pm-gis-side-tabs" aria-label="GIS records">
       {([{key:'projects',label:'Displayed'}, {key:'gps',label:'GPS Review'}, {key:'alerts',label:'Alerts'}] as const).map(item =>
         <button
@@ -223,6 +261,12 @@ export function GisDesktopSidebar({
           {row.alerts.map(alert => <p key={alert.key}><strong>{alert.label}:</strong> {alert.detail}</p>)}
         </div>}
         <div className="pm-gis-side-row-actions">
+          {routeOpen && tab === 'projects' && row.latitude !== null && row.longitude !== null && <button
+            className="pm-gis-route-toggle-stop" type="button"
+            disabled={routeStops.length >= MAX_INSPECTION_STOPS && !routeStops.some(stop => stop.id === row.id)}
+            aria-pressed={routeStops.some(stop => stop.id === row.id)}
+            onClick={() => onRouteToggleStop(row.id)}
+          >{routeStops.some(stop => stop.id === row.id) ? '− Remove stop' : '+ Route'}</button>}
           {row.latitude !== null && row.longitude !== null && <button type="button" onClick={() => onSelect(row.id)}>Locate on map</button>}
           <Link to={`/projects/${encodeURIComponent(row.id)}`}>View details</Link>
           {tab === 'gps' && row.canUpdate && <Link to={`/projects/${encodeURIComponent(row.id)}/updates`}>Field update</Link>}
