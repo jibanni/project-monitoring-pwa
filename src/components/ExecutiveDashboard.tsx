@@ -3,7 +3,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { getPmsProjectStatus, getPmsRiskLevel } from '../utils/projectStatus'
-import { getPmsHighRiskCauses, HIGH_RISK_CAUSE_META, type HighRiskCauseKey } from '../utils/highRiskReasons'
+import { getPmsHighRiskCauses, getHighRiskSlippageEvidence, HIGH_RISK_CAUSE_META, type HighRiskCauseKey } from '../utils/highRiskReasons'
+import { getContractExpirationInfo, getProjectSlippageVariance } from '../utils/projectVariance'
+import ExecutivePortfolioExplorer, { type ExplorerProject, type ExplorerArea } from './ExecutivePortfolioExplorer'
 import { isProjectEligibleForAggregatePerformance } from '../utils/projectMetricEligibility'
 import '../styles/executiveDashboardExport.css'
 import '../styles/executiveDashboardOriginalPolish.css'
@@ -450,9 +452,13 @@ function pieSegmentPath(
 
 function StatusOverviewChart({
   statusData,
+  onStatusSelect,
+  interactive = false,
 }: {
   totalProjects: number
   statusData: StatusLegendItem[]
+  onStatusSelect?: (status: string) => void
+  interactive?: boolean
 }) {
   const total = statusData.reduce((sum, item) => sum + item.value, 0)
 
@@ -514,7 +520,20 @@ function StatusOverviewChart({
             )
 
             return (
-              <g key={slice.name} filter="url(#exec25PieShadow)">
+              <g
+                key={slice.name}
+                filter="url(#exec25PieShadow)"
+                className={interactive ? 'exec25-status-slice-action' : undefined}
+                role={interactive ? 'button' : undefined}
+                tabIndex={interactive ? 0 : undefined}
+                aria-label={interactive ? `Show ${formatCount(slice.value)} ${slice.name} projects` : undefined}
+                onClick={() => interactive && onStatusSelect?.(slice.name)}
+                onKeyDown={(event) => {
+                  if (!interactive || (event.key !== 'Enter' && event.key !== ' ')) return
+                  event.preventDefault()
+                  onStatusSelect?.(slice.name)
+                }}
+              >
                 <path
                   d={pieSegmentPath(
                     cx,
@@ -550,8 +569,17 @@ function StatusOverviewChart({
         {ordered.map((item) => (
           <div
             key={item.name}
-            className="exec25-status-legend-item"
+            className={`exec25-status-legend-item ${interactive ? 'exec-insights-status-action' : ''}`}
             style={{ color: item.color }}
+            role={interactive ? 'button' : undefined}
+            tabIndex={interactive ? 0 : undefined}
+            aria-label={interactive ? `Show ${formatCount(item.value)} ${item.name} projects` : undefined}
+            onClick={() => interactive && onStatusSelect?.(item.name)}
+            onKeyDown={(event) => {
+              if (!interactive || (event.key !== 'Enter' && event.key !== ' ')) return
+              event.preventDefault()
+              onStatusSelect?.(item.name)
+            }}
           >
             <span
               className="exec25-status-legend-dot"
@@ -754,6 +782,16 @@ export default function ExecutiveDashboard({
   const [nadaiDrilldown, setNadaiDrilldown] = useState<NadaiDrilldown | null>(null)
   const [showAttentionReasons, setShowAttentionReasons] = useState(false)
   const [selectedHighRiskCause, setSelectedHighRiskCause] = useState<HighRiskCauseKey | null>(null)
+  const [selectedExplorerStatus, setSelectedExplorerStatus] = useState<string | null>(null)
+  const [isDesktopExplorer, setIsDesktopExplorer] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches)
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)')
+    const onChange = () => setIsDesktopExplorer(query.matches)
+    onChange()
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
 
   useEffect(() => {
     if (!showAttentionReasons) return
@@ -926,6 +964,93 @@ export default function ExecutiveDashboard({
         projectProgram(project) === selectedProgram,
     )
   }, [fundingYearProjects, selectedProgram])
+
+  // Executive portfolio actions use the selected data source and filters.
+  // All sources remain separate: Official records are never mixed with
+  // engineer observations in search, status drill-downs or alerts.
+  const explorerProjects = useMemo<ExplorerProject[]>(() => {
+    const now = Date.now()
+    const staleAfterMs = 30 * 24 * 60 * 60 * 1000
+    return scopedProjects.map((project) => {
+      const status = statusName(project)
+      const active = !['Completed', 'Terminated', 'Suspended / Cancelled'].includes(status)
+      const alerts: ExplorerProject['alerts'] = []
+
+      if (active && getContractExpirationInfo(project).isExpired) {
+        const expiry = getContractExpirationInfo(project)
+        alerts.push({
+          key: 'expired',
+          label: 'Expired contract',
+          evidence: expiry.officialExpirationDate
+            ? `Contract expiry: ${expiry.officialExpirationDate}`
+            : 'Contract expiry recorded as passed',
+        })
+      }
+
+      if (active) {
+        const rawSlippage = dataSource === 'official' ? getHighRiskSlippageEvidence(project) : []
+        const value = rawSlippage.length
+          ? Math.min(...rawSlippage.map((entry) => entry.value))
+          : getProjectSlippageVariance(project)
+        if (Number.isFinite(value) && value <= -15) {
+          alerts.push({
+            key: 'slippage',
+            label: 'Negative slippage',
+            evidence: `${value.toFixed(2)} percentage points${rawSlippage.length ? ' · SubayBAYAN source components' : ''}`,
+          })
+        }
+      }
+
+      if (active) {
+        const sourceDate = dataSource === 'official'
+          ? textValue(project.updated_at)
+          : textValue(project.last_inspection_date)
+        const sourceTime = sourceDate ? new Date(sourceDate).getTime() : 0
+        if (!Number.isFinite(sourceTime) || sourceTime === 0 || now - sourceTime > staleAfterMs) {
+          alerts.push({
+            key: 'stale',
+            label: 'No recent update',
+            evidence: dataSource === 'official'
+              ? sourceDate ? `Last PMS record modification: ${sourceDate.slice(0, 10)}` : 'PMS modification date unavailable'
+              : sourceDate ? `Last field inspection: ${sourceDate.slice(0, 10)}` : 'No field inspection date recorded',
+          })
+        }
+      }
+
+      return {
+        id: textValue(project.id),
+        title: projectTitle(project),
+        code: projectCode(project),
+        area: projectProvince(project),
+        lgu: projectLgu(project),
+        year: projectFundingYear(project),
+        status,
+        alerts,
+        inspectionAt: dataSource === 'onsite' ? textValue(project.last_inspection_date) : undefined,
+      }
+    })
+  }, [scopedProjects, dataSource])
+
+  // Comparison ignores only the current area selector so all 5 provinces
+  // and both HUCs can be compared in the same program/year/source.
+  const explorerAreaRows = useMemo<ExplorerArea[]>(() => {
+    const selectedYears = new Set(selectedFundingYears)
+    const filtered = projects.filter((project) => {
+      if (selectedYears.size && !selectedYears.has(projectFundingYear(project))) return false
+      const program = projectProgram(project)
+      if (selectedProgram === 'All Programs') return true
+      if (selectedProgram === 'All LGSF') return LGSF_PROGRAMS.has(baseFundingProgram(program))
+      return selectedProgram === program
+    })
+    return AREA_ORDER.slice(1).map((name) => {
+      const areaProjects = filtered.filter((project) => projectProvince(project) === name)
+      return {
+        name,
+        projects: areaProjects.length,
+        completed: areaProjects.filter((project) => getPmsProjectStatus(project) === 'Completed').length,
+      }
+    })
+  }, [projects, selectedFundingYears, selectedProgram])
 
   const totalCost = useMemo(
     () =>
@@ -1514,13 +1639,27 @@ export default function ExecutiveDashboard({
               <div className="exec13-panel-heading">
                 <div>
                   <h2>Project Status</h2>
-
                 </div>
+                {isDesktopExplorer && (
+                  <ExecutivePortfolioExplorer
+                    source={dataSource}
+                    projects={explorerProjects}
+                    areas={explorerAreaRows}
+                    statusSelection={selectedExplorerStatus}
+                    onClearStatus={() => setSelectedExplorerStatus(null)}
+                    onArea={(area) => {
+                      const index = provinceOptions.indexOf(area)
+                      if (index >= 0) goToAreaIndex(index)
+                    }}
+                  />
+                )}
               </div>
 
               <StatusOverviewChart
                 totalProjects={scopedProjects.length}
                 statusData={statusData}
+                interactive={isDesktopExplorer}
+                onStatusSelect={setSelectedExplorerStatus}
               />
             </article>
 
