@@ -514,3 +514,81 @@
     transition: none !important;
   }
 }
+
+
+/* V25.5 — subtle institutional blue + compact status chart.
+ * Only the desktop Executive view is restyled; mobile, KPI figures,
+ * report/filter logic and the original chart stay untouched.
+ */
+@media (min-width: 1024px) {
+  .exec13-shell {
+    background:
+      radial-gradient(circle at 7% 9%, rgba(49, 112, 183, .085), transparent 27%),
+      radial-gradient(circle at 91% 94%, rgba(60, 126, 194, .055), transparent 32%),
+      linear-gradient(180deg, #f1f7fe 0%, #eaf3fd 100%) !important;
+  }
+
+  .exec13-shell .exec13-board {
+    background: #f0f6fe !important;
+    border-color: #d3e3f4 !important;
+    box-shadow: 0 16px 48px rgba(28, 71, 117, .09) !important;
+  }
+
+  .exec13-shell .exec13-canvas {
+    background:
+      linear-gradient(180deg, #f5f9ff 0%, #edf5fe 100%) !important;
+  }
+
+  /* White chart surface is visually distinct from the soft blue canvas. */
+  .exec13-shell .exec13-main .exec13-status-panel {
+    background: #fff !important;
+    border-color: #d3e2f1 !important;
+    box-shadow: 0 5px 16px rgba(31, 79, 132, .035) !important;
+  }
+
+  /* Keep KPI cards and their program-specific semantic colors unchanged. */
+  .exec13-shell .exec13-summary-card {
+    box-shadow: 0 5px 16px rgba(31, 79, 132, .045) !important;
+  }
+
+  /* Remove the tiny swipe instructions; the area picker remains visible. */
+  .exec13-shell .exec13-bottom-hint {
+    display: none !important;
+  }
+}
+
+/* Apply the compact height only when Project Status is the sole main
+ * chart (All Funding Years), never to the NADAI dual-panel view. */
+@media (min-width: 1024px) and (min-height: 741px) {
+  .exec13-shell .exec13-main.exec22-status-only .exec13-status-panel {
+    height: min(100%, clamp(350px, 46vh, 420px)) !important;
+    min-height: 0 !important;
+    align-self: start !important;
+    border-radius: 17px !important;
+  }
+}
+
+/* Slightly larger pie, aligned with the plain text legend.
+ * Desktop widescreen only, with height capped to avoid clipping. */
+@media (min-width: 1360px) and (min-height: 741px) {
+  .exec13-shell .exec13-main.exec22-status-only .exec25-status-chart {
+    grid-template-columns: minmax(0, 375px) minmax(0, 355px) !important;
+    column-gap: clamp(12px, 1vw, 20px) !important;
+    justify-content: center !important;
+    align-items: center !important;
+  }
+
+  .exec13-shell .exec13-main.exec22-status-only .exec25-status-pie {
+    width: clamp(305px, min(30vw, 40vh), 345px) !important;
+    height: clamp(305px, min(30vw, 40vh), 345px) !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    transform: none !important;
+  }
+
+  .exec13-shell .exec13-main.exec22-status-only .exec25-status-legend {
+    max-width: 355px !important;
+    justify-self: start !important;
+    align-self: center !important;
+  }
+}
