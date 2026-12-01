@@ -4859,3 +4859,179 @@ body #root .pm-unified-filter-grid > .pm-unified-clear {
     min-height: 30px !important;
   }
 }
+
+
+/*
+ * PMS10 Detailed Dashboard — definitive desktop Portfolio Status alignment.
+ * The old two-column legend rules in this base stylesheet still overrode
+ * the later component styling in some builds. Target the explicit JSX
+ * .dashboard-status-desktop-content row with greater specificity here.
+ * Only >= 1024px. Never changes the existing mobile status card.
+ */
+@media (min-width: 1024px) {
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card > .dashboard-card-header {
+    width: 100% !important;
+    flex: 0 0 auto !important;
+    margin-bottom: 6px !important;
+  }
+
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card > .dashboard-status-desktop-content {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    align-items: center !important;
+    align-content: center !important;
+    justify-items: stretch !important;
+    gap: clamp(8px, 1vw, 18px) !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 312px !important;
+    min-height: 312px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card
+  > .dashboard-status-desktop-content > .dashboard-status-pie-area {
+    display: flex !important;
+    flex-direction: row !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    justify-self: center !important;
+    align-self: center !important;
+    width: 100% !important;
+    height: 312px !important;
+    min-height: 312px !important;
+    max-height: 312px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card
+  > .dashboard-status-desktop-content > .dashboard-status-pie-area > .recharts-responsive-container {
+    flex: 0 1 345px !important;
+    width: min(100%, 345px) !important;
+    min-width: 0 !important;
+    max-width: 345px !important;
+    height: 312px !important;
+    min-height: 312px !important;
+    max-height: 312px !important;
+    margin: 0 auto !important;
+  }
+
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card
+  > .dashboard-status-desktop-content > .dashboard-status-legend {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    grid-template-columns: none !important;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    align-items: stretch !important;
+    align-self: center !important;
+    justify-self: stretch !important;
+    justify-content: center !important;
+    position: static !important;
+    transform: none !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    min-width: 0 !important;
+    gap: clamp(4px, .55vh, 8px) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card
+  > .dashboard-status-desktop-content > .dashboard-status-legend > button {
+    display: grid !important;
+    grid-template-columns: 10px minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    justify-items: stretch !important;
+    box-sizing: border-box !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 33px !important;
+    height: auto !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 4px 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-align: left !important;
+    transform: none !important;
+  }
+
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card
+  > .dashboard-status-desktop-content > .dashboard-status-legend > button:hover {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card
+  > .dashboard-status-desktop-content > .dashboard-status-legend > button:focus-visible {
+    outline: 2px solid #d9a345 !important;
+    outline-offset: 3px !important;
+  }
+
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card
+  > .dashboard-status-desktop-content > .dashboard-status-legend > button > span {
+    min-width: 0 !important;
+    white-space: normal !important;
+    text-overflow: clip !important;
+    overflow: visible !important;
+    line-height: 1.25 !important;
+    font-size: clamp(11px, .76vw, 13px) !important;
+  }
+
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card
+  > .dashboard-status-desktop-content > .dashboard-status-legend > button > strong {
+    justify-self: end !important;
+    white-space: nowrap !important;
+    font-size: clamp(12px, .82vw, 14px) !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1359px) {
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card
+  > .dashboard-status-desktop-content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 8px !important;
+    height: 225px !important;
+    min-height: 225px !important;
+  }
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card
+  > .dashboard-status-desktop-content > .dashboard-status-pie-area,
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card
+  > .dashboard-status-desktop-content > .dashboard-status-pie-area > .recharts-responsive-container {
+    height: 225px !important;
+    min-height: 225px !important;
+    max-height: 225px !important;
+  }
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card
+  > .dashboard-status-desktop-content > .dashboard-status-pie-area > .recharts-responsive-container {
+    width: min(100%, 245px) !important;
+    max-width: 245px !important;
+  }
+  html body #root .dashboard-page .dashboard-chart-row .dashboard-status-card
+  > .dashboard-status-desktop-content > .dashboard-status-legend > button {
+    min-height: 27px !important;
+    gap: 5px !important;
+    padding: 3px 0 !important;
+  }
+}
