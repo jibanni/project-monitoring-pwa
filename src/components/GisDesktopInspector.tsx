@@ -214,6 +214,7 @@ export function GisPrintableReport({
       <p><strong>Scope:</strong> {scope}</p>
       <p><strong>Data source:</strong> {source} · <strong>Basemap:</strong> {layer}</p>
       <p><strong>Projects in scope:</strong> {rows.length} · <strong>Mapped:</strong> {displayed} · <strong>GPS review:</strong> {gpsReview} · <strong>Projects with monitoring alerts:</strong> {alertCount}</p>
+      <p><strong>Risk legend:</strong> <span style={{color:'#16a34a'}}>●</span> No Risk · <span style={{color:'#facc15'}}>●</span> Low · <span style={{color:'#f97316'}}>●</span> Moderate · <span style={{color:'#dc2626'}}>●</span> High</p>
     </header>
     <p className="pm-gis-print-map-heading">Geographic overview (current visible map)</p>
     <p className="pm-gis-print-map-note">The map below uses the current GIS viewport and visible basemap tiles. Map imagery is subject to the provider's attribution and print availability.</p>
