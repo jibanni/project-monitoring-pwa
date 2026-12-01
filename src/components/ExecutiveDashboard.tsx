@@ -1,5 +1,5 @@
 import { baseFundingProgram, normalizeFundingProgramName, UA_PROGRAM_SUFFIX } from '../utils/program'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -784,7 +784,7 @@ export default function ExecutiveDashboard({
   const [showAttentionReasons, setShowAttentionReasons] = useState(false)
   const [selectedHighRiskCause, setSelectedHighRiskCause] = useState<HighRiskCauseKey | null>(null)
   const [selectedExplorerStatus, setSelectedExplorerStatus] = useState<string | null>(null)
-  const clearExplorerStatus = () => setSelectedExplorerStatus(null)
+  const clearExplorerStatus = useCallback(() => setSelectedExplorerStatus(null), [])
   const [officialImportBatchAt, setOfficialImportBatchAt] = useState<string | null>(null)
   const [officialImportChecked, setOfficialImportChecked] = useState(false)
 
