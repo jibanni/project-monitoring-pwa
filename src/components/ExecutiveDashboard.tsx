@@ -784,6 +784,7 @@ export default function ExecutiveDashboard({
   const [showAttentionReasons, setShowAttentionReasons] = useState(false)
   const [selectedHighRiskCause, setSelectedHighRiskCause] = useState<HighRiskCauseKey | null>(null)
   const [selectedExplorerStatus, setSelectedExplorerStatus] = useState<string | null>(null)
+  const clearExplorerStatus = () => setSelectedExplorerStatus(null)
   const [officialImportBatchAt, setOfficialImportBatchAt] = useState<string | null>(null)
   const [officialImportChecked, setOfficialImportChecked] = useState(false)
 
@@ -1052,6 +1053,12 @@ export default function ExecutiveDashboard({
       }
     })
   }, [scopedProjects, dataSource])
+
+  const latestScopedRecordAt = useMemo(() => scopedProjects
+    .map((project) => textValue(project.updated_at))
+    .filter(Boolean)
+    .sort()
+    .slice(-1)[0] || null, [scopedProjects])
 
   // Comparison ignores only the current area selector so all 5 provinces
   // and both HUCs can be compared in the same program/year/source.
@@ -1667,10 +1674,11 @@ export default function ExecutiveDashboard({
                     source={dataSource}
                     officialBatchAt={officialImportBatchAt}
                     officialBatchChecked={officialImportChecked}
+                    latestScopedRecordAt={latestScopedRecordAt}
                     projects={explorerProjects}
                     areas={explorerAreaRows}
                     statusSelection={selectedExplorerStatus}
-                    onClearStatus={() => setSelectedExplorerStatus(null)}
+                    onClearStatus={clearExplorerStatus}
                     onArea={(area) => {
                       const index = provinceOptions.indexOf(area)
                       if (index >= 0) goToAreaIndex(index)
