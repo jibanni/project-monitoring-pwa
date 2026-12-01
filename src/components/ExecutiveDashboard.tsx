@@ -970,6 +970,33 @@ export default function ExecutiveDashboard({
       .filter((item) => item.value > 0)
   }, [scopedProjects])
 
+  const executiveAreaRows = useMemo(() => {
+    // Chart only. The data source and existing portfolio filters remain unchanged.
+    const grouped = new Map<string, { name: string; projects: number; completed: number }>()
+    scopedProjects.forEach((project) => {
+      const name = selectedProvince === 'Region X' ? projectProvince(project) : projectLgu(project)
+      const entry = grouped.get(name) ?? { name, projects: 0, completed: 0 }
+      entry.projects += 1
+      if (statusName(project) === 'Completed') entry.completed += 1
+      grouped.set(name, entry)
+    })
+    const rows = Array.from(grouped.values()).sort((a, b) =>
+      selectedProvince === 'Region X'
+        ? compareAreaNames(a.name, b.name)
+        : b.projects - a.projects || a.name.localeCompare(b.name),
+    )
+    if (rows.length <= 8) return rows
+    const rest = rows.slice(7)
+    return [
+      ...rows.slice(0, 7),
+      {
+        name: 'Other LGUs',
+        projects: rest.reduce((total, row) => total + row.projects, 0),
+        completed: rest.reduce((total, row) => total + row.completed, 0),
+      },
+    ]
+  }, [scopedProjects, selectedProvince])
+
   const highRiskProjects = useMemo(
     () => scopedProjects.filter((project) => getPmsRiskLevel(project) === 'High'),
     [scopedProjects],
@@ -1248,6 +1275,7 @@ export default function ExecutiveDashboard({
           highRisk={highRiskProjects.length}
           statusRows={statusData}
           attentionRows={attentionBreakdown}
+          areaRows={executiveAreaRows}
           fundRows={nadaiYearAnalysis.yearRows.map((row) => ({
             key: row.key,
             label: row.label,
