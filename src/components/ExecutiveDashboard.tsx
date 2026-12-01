@@ -1,5 +1,7 @@
 import { baseFundingProgram, normalizeFundingProgramName, UA_PROGRAM_SUFFIX } from '../utils/program'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
 import { getPmsProjectStatus, getPmsRiskLevel } from '../utils/projectStatus'
 import {
   getContractExpirationInfo,
@@ -89,6 +91,7 @@ const ATTENTION_COLORS: Record<string, string> = {
   expired: '#dc2626',
   criticalStatus: '#b91c1c',
   slippage: '#f97316',
+  other: '#64748b',
 }
 
 const LGSF_PROGRAMS = new Set([
@@ -591,6 +594,7 @@ function StatusOverviewChart({
             />
             <span className="exec25-status-legend-name">{item.name}</span>
             <strong>{formatCount(item.value)}</strong>
+            <span className="exec25-status-share">{(item.value / total * 100).toFixed(1)}%</span>
           </div>
         ))}
       </div>
@@ -756,6 +760,9 @@ export default function ExecutiveDashboard({
   onOpenDetailed,
   dataSource,
 }: ExecutiveDashboardProps) {
+  const navigate = useNavigate()
+  const highRiskKpiRef = useRef<HTMLButtonElement | null>(null)
+  const highRiskCloseRef = useRef<HTMLButtonElement | null>(null)
   const executiveFilterMemory = useMemo(() => readExecutiveFilterMemory(), [])
   const [selectedProvince, setSelectedProvince] = useState(
     executiveFilterMemory.area || 'Region X',
@@ -768,6 +775,20 @@ export default function ExecutiveDashboard({
   )
   const [nadaiDrilldown, setNadaiDrilldown] = useState<NadaiDrilldown | null>(null)
   const [showAttentionReasons, setShowAttentionReasons] = useState(false)
+
+  useEffect(() => {
+    if (!showAttentionReasons) return
+    highRiskCloseRef.current?.focus()
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowAttentionReasons(false)
+        highRiskKpiRef.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', onEscape)
+    return () => document.removeEventListener('keydown', onEscape)
+  }, [showAttentionReasons])
+
   const [isFundingYearMenuOpen, setIsFundingYearMenuOpen] = useState(false)
   const [isExportingReport, setIsExportingReport] = useState(false)
   const [reportExportError, setReportExportError] = useState('')
@@ -998,23 +1019,29 @@ export default function ExecutiveDashboard({
   const attentionBreakdown = useMemo<AttentionBreakdownItem[]>(() => {
     const counts = new Map<string, number>()
 
-    // A project can satisfy more than one High-Risk rule.
-    // Assign it once using this priority only for the pie so the slices sum
-    // exactly to the High Risk KPI: Expired -> Suspended/Cancelled -> Slippage.
+    // One primary category per project so the pie always totals the High Risk KPI.
+    // The fallback covers high-risk records whose saved classification cannot
+    // be inferred from the three available date/status/slippage predicates.
     highRiskProjects.forEach((project) => {
       const primaryReason = attentionItems.find((item) => item.projects.includes(project))
-      if (!primaryReason) return
-      counts.set(primaryReason.key, (counts.get(primaryReason.key) ?? 0) + 1)
+      const key = primaryReason?.key ?? 'other'
+      counts.set(key, (counts.get(key) ?? 0) + 1)
     })
 
-    return attentionItems
-      .map((item) => ({
+    return [
+      ...attentionItems.map((item) => ({
         key: item.key,
         label: item.label,
         value: counts.get(item.key) ?? 0,
         color: ATTENTION_COLORS[item.key] ?? '#64748b',
-      }))
-      .filter((item) => item.value > 0)
+      })),
+      {
+        key: 'other',
+        label: 'Other High-Risk Classifications',
+        value: counts.get('other') ?? 0,
+        color: ATTENTION_COLORS.other,
+      },
+    ].filter((item) => item.value > 0)
   }, [attentionItems, highRiskProjects])
 
   const nadaiProjects = useMemo(
@@ -1447,6 +1474,7 @@ export default function ExecutiveDashboard({
             <button
               type="button"
               className="exec13-summary-card attention exec26-attention-card"
+              ref={highRiskKpiRef}
               onClick={() => setShowAttentionReasons(true)}
               aria-label={`High Risk: ${formatCount(highRiskProjects.length)} projects. View reasons.`}
             >
@@ -1534,19 +1562,22 @@ export default function ExecutiveDashboard({
             <div className="exec13-bottom-hint">Swipe, use arrow keys, or select an area above</div>
           </div>
         </div>
-      {showAttentionReasons ? (
+      {showAttentionReasons ? createPortal(
         <div
-          className="exec19-drilldown-backdrop exec26-attention-backdrop"
+          className="exec19-drilldown-backdrop exec26-attention-backdrop exec26-portal-backdrop"
           role="presentation"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setShowAttentionReasons(false)
+            if (event.target === event.currentTarget) {
+              setShowAttentionReasons(false)
+              highRiskKpiRef.current?.focus()
+            }
           }}
         >
           <section
             className="exec26-attention-modal"
             role="dialog"
             aria-modal="true"
-            aria-label="High Risk reasons"
+            aria-label="High Risk projects and classification"
           >
             <header className="exec26-attention-modal-header">
               <div>
@@ -1554,9 +1585,13 @@ export default function ExecutiveDashboard({
                 <span>{formatCount(highRiskProjects.length)} projects</span>
               </div>
               <button
+                ref={highRiskCloseRef}
                 type="button"
-                onClick={() => setShowAttentionReasons(false)}
-                aria-label="Close High Risk reasons"
+                onClick={() => {
+                  setShowAttentionReasons(false)
+                  highRiskKpiRef.current?.focus()
+                }}
+                aria-label="Close High Risk projects"
               >
                 ×
               </button>
@@ -1566,8 +1601,37 @@ export default function ExecutiveDashboard({
               items={attentionBreakdown}
               total={highRiskProjects.length}
             />
+            <section className="exec26-risk-projects" aria-label="High-risk project records">
+              <div className="exec26-risk-projects-header">
+                <strong>High-Risk Projects</strong>
+                <span>{formatCount(highRiskProjects.length)} records</span>
+              </div>
+              {highRiskProjects.length ? (
+                <div className="exec26-risk-project-list">
+                  {highRiskProjects.map((project, index) => (
+                    <button
+                      key={String(project.id ?? projectCode(project) ?? index)}
+                      type="button"
+                      disabled={!project.id}
+                      title={project.id ? 'Open project details' : 'Project details unavailable'}
+                      onClick={() => {
+                        if (!project.id) return
+                        setShowAttentionReasons(false)
+                        navigate(`/projects/${encodeURIComponent(String(project.id))}`)
+                      }}
+                    >
+                      <span className="exec26-risk-project-label">
+                        <strong>{projectTitle(project)}</strong>
+                        <small>{projectLgu(project)} · FY {projectFundingYear(project)}</small>
+                      </span>
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  ))}
+                </div>
+              ) : <p className="exec26-attention-empty">No high-risk projects in this selection.</p>}
+            </section>
           </section>
-        </div>
+        </div>, document.body
       ) : null}
 
       {nadaiDrilldown ? (
