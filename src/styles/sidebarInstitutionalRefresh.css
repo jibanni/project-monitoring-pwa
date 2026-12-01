@@ -146,7 +146,7 @@
     border-radius: 10px !important;
     box-shadow: none !important;
     color: #bdd0e5 !important;
-    font-weight: 650 !important;
+    font-weight: 400 !important;
     transition: background 150ms ease, border-color 150ms ease, color 150ms ease !important;
   }
 
@@ -189,8 +189,8 @@
   }
 
   html body #root .app-desktop-sidebar .app-sidebar-link-label {
-    font-size: 13.5px !important;
-    font-weight: 650 !important;
+    font-size: 15.5px !important;
+    font-weight: 400 !important;
     line-height: 1.28 !important;
     letter-spacing: 0 !important;
   }
