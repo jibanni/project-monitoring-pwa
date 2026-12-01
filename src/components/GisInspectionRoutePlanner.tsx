@@ -49,6 +49,7 @@ export default function GisInspectionRoutePlanner({
         <div className="pm-inspection-route-stop-detail">
           <strong>{stop.title}</strong>
           <small>{stop.lgu}{stop.area && stop.area !== stop.lgu ? ` · ${stop.area}` : ''}</small>
+          <small>{stop.gpsSource || 'GPS source not recorded'}</small>
           {index > 0 && <em>{straightLineDistanceKm(stops[index - 1], stop).toFixed(1)} km direct from prior stop</em>}
         </div>
         <div className="pm-inspection-route-stop-actions">
