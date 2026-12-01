@@ -617,6 +617,46 @@ function FitMapToMarkers({
   return null
 }
 
+/** Desktop-only: focus a selected row and reveal a clustered marker popup. */
+function FocusSelectedDesktopGisProject({
+  project, token, markerRefs, clusterRef,
+}: {
+  project: MapProject | null
+  token: number
+  markerRefs: { current: Map<string, L.Marker> }
+  clusterRef: { current: any }
+}) {
+  const map = useMap()
+  useEffect(() => {
+    if (!token || !project || project.displayLatitude === null || project.displayLongitude === null) return
+    const center: L.LatLngExpression = [project.displayLatitude, project.displayLongitude]
+    map.flyTo(center, Math.max(map.getZoom(), 14), { animate: true, duration: .7 })
+    const timer = window.setTimeout(() => {
+      const marker = markerRefs.current.get(project.id)
+      if (!marker) return
+      try {
+        const group = clusterRef.current
+        if (group && typeof group.zoomToShowLayer === 'function') {
+          group.zoomToShowLayer(marker, () => marker.openPopup())
+        } else marker.openPopup()
+      } catch { /* Marker may be refreshing as filters change. */ }
+    }, 750)
+    return () => window.clearTimeout(timer)
+  }, [map, project?.id, project?.displayLatitude, project?.displayLongitude, token])
+  return null
+}
+
+function desktopClusterIcon(group: { getChildCount: () => number }) {
+  const count = group.getChildCount()
+  const dimension = count >= 100 ? 44 : 38
+  return L.divIcon({
+    className: 'pm-gis-cluster-marker',
+    html: `<span>${count}</span>`,
+    iconSize: [dimension, dimension],
+    iconAnchor: [dimension / 2, dimension / 2],
+  })
+}
+
 function MapResizeWatcher({ trigger }: { trigger: unknown }) {
   const map = useMap()
 
@@ -1172,6 +1212,51 @@ export default function ProjectMap() {
     isDesktopViewport && gpsFilter !== 'all' ? gpsFilter : '',
   ].filter(Boolean).length
 
+  const desktopMarkers = isDesktopViewport
+    ? displayedProjects.map(project => {
+      const variance = getTargetPhysicalInfo(project)
+      const selected = selectedPopupProjectId === project.id
+      const color = getProjectMarkerColor(project)
+      return <Marker
+        key={project.id}
+        position={[project.displayLatitude as number, project.displayLongitude as number]}
+        icon={L.divIcon({
+          className: `pm-gis-pin${selected ? ' is-selected' : ''}`,
+          html: `<span style="--pm-gis-pin-color:${color}"></span>`,
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
+        })}
+        ref={marker => {
+          if (marker) desktopMarkerRefs.current.set(project.id, marker)
+          else desktopMarkerRefs.current.delete(project.id)
+        }}
+        eventHandlers={{
+          click: () => setSelectedPopupProjectId(project.id),
+          popupopen: () => setSelectedPopupProjectId(project.id),
+          popupclose: () => setSelectedPopupProjectId(current => current === project.id ? '' : current),
+        }}
+      >
+        <Popup className="pm-map-project-popup" minWidth={230} maxWidth={290}>
+          <div className="pm-map-popup">
+            <h3>{project.project_name || 'Untitled Project'}</h3>
+            <p>{getProjectLocation(project)}</p>
+            <div className="pm-map-popup-badges">
+              <span className={getStatusClass(project.status)}>{project.status || 'No Status'}</span>
+              <span className={getRiskClass(getComputedRiskLevel(project))}>{getComputedRiskLevel(project)}</span>
+            </div>
+            <dl>
+              <div><dt>Program</dt><dd>{getFundingLabel(project)}</dd></div>
+              <div><dt>Project Cost</dt><dd>{formatPhpFull(project.budget)}</dd></div>
+              <div><dt>Variance</dt><dd className={`pm-map-variance ${variance.className}`}>{variance.compactLabel}</dd></div>
+              <div><dt>Map GPS</dt><dd>{project.coordinateLabel}</dd></div>
+            </dl>
+            <Link to={`/projects/${encodeURIComponent(project.id)}`}>View Details</Link>
+          </div>
+        </Popup>
+      </Marker>
+    })
+    : null
+
   const mapFabs = (
     <div className="pm-map-floating-actions" aria-label="GIS map actions">
       {selectedProjectMode && (
@@ -1604,6 +1689,55 @@ export default function ProjectMap() {
                     preserveInitialView={Boolean(rememberedViewport) && !selectedProjectMode}
                   />
 
+                  {isDesktopViewport && (
+                    <FocusSelectedDesktopGisProject
+                      project={displayedProjects.find(p => p.id === selectedPopupProjectId) || null}
+                      token={mapFocusToken}
+                      markerRefs={desktopMarkerRefs}
+                      clusterRef={desktopClusterRef}
+                    />
+                  )}
+
+                  {isDesktopViewport ? (
+                    <>
+                      {showClusters ? (
+                        <MarkerClusterGroup
+                          ref={value => { desktopClusterRef.current = value }}
+                          chunkedLoading
+                          maxClusterRadius={42}
+                          disableClusteringAtZoom={16}
+                          showCoverageOnHover={false}
+                          spiderfyOnMaxZoom
+                          iconCreateFunction={desktopClusterIcon}
+                        >
+                          {desktopMarkers}
+                        </MarkerClusterGroup>
+                      ) : desktopMarkers}
+                      {showInspectionLayer && displayedProjects.map(project => {
+                        const gps = gpsReviews.get(project.id)
+                        if (!gps?.inspectionCoords) return null
+                        return <CircleMarker
+                          key={`inspection-${project.id}`}
+                          center={gps.inspectionCoords}
+                          radius={9}
+                          pathOptions={{
+                            color:'#1a70bc',
+                            weight:2,
+                            opacity:.86,
+                            fillOpacity:.1,
+                            fillColor:'#5eb7ff',
+                          }}
+                        >
+                          <Popup>
+                            <strong>Actual Field GPS</strong>
+                            <p>{project.project_name || 'Untitled Project'}</p>
+                            <small>{gps.inspectionAt?.slice(0,10) || 'Inspection date unavailable'} · Coordinates remain unchanged</small>
+                          </Popup>
+                        </CircleMarker>
+                      })}
+                    </>
+                  ) : (
+                    <>
                   {displayedProjects.map((project) => {
                     const varianceInfo = getTargetPhysicalInfo(project)
 
@@ -1714,6 +1848,8 @@ export default function ProjectMap() {
                       </CircleMarker>
                     )
                   })}
+                    </>
+                  )}
                 </MapContainer>
             </div>
           </div>
