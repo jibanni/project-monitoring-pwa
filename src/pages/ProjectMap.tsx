@@ -5,6 +5,7 @@ import {
   CircleMarker,
   Marker,
   MapContainer,
+  Polyline,
   Popup,
   TileLayer,
   useMap,
@@ -23,6 +24,11 @@ import SingleSelectFilter from '../components/SingleSelectFilter'
 import { matchesMultiFilter, normalizeMultiFilterValue } from '../utils/multiFilter'
 import { readPageView, writePageView } from '../lib/pageViewMemory'
 import { getComputedRiskLevel, getTargetPhysicalInfo } from '../utils/projectVariance'
+import {
+  MAX_INSPECTION_STOPS,
+  suggestVisitOrder,
+  type InspectionRouteStop,
+} from '../utils/inspectionRoute'
 import { reviewGisGps, getGisMonitoringAlerts, type GisGpsReview } from '../utils/gisDesktopAnalysis'
 import {
   GisDesktopToolbar,
@@ -805,11 +811,18 @@ export default function ProjectMap() {
   const [gpsFilter, setGpsFilter] = useState<GisDeskGpsFilter>(rememberedView.gpsFilter || 'all')
   const [showInspectionLayer, setShowInspectionLayer] = useState(false)
   const [showClusters, setShowClusters] = useState(true)
+  const [routePlannerOpen, setRoutePlannerOpen] = useState(false)
+  const [routeStopIds, setRouteStopIds] = useState<string[]>(() =>
+    readPageView<string[]>('map:inspection-route-stops', []))
+  const [routeFitToken, setRouteFitToken] = useState(0)
   const [desktopPanelWidth, setDesktopPanelWidth] = useState(() => {
     const saved = Number(readPageView<number>('map:desktop-panel-width', 330))
     return Number.isFinite(saved) ? Math.max(290, Math.min(520, saved)) : 330
   })
   const [mapFocusToken, setMapFocusToken] = useState(0)
+  useEffect(() => {
+    if (isDesktopViewport) writePageView<string[]>('map:inspection-route-stops', routeStopIds)
+  }, [routeStopIds, isDesktopViewport])
   const desktopMarkerRefs = useRef<Map<string, L.Marker>>(new Map())
   const desktopClusterRef = useRef<any>(null)
   const [selectedPopupProjectId, setSelectedPopupProjectId] = useState(
@@ -1148,6 +1161,50 @@ export default function ProjectMap() {
       (project) => project.displayLatitude !== null && project.displayLongitude !== null,
     )
   }, [filteredProjects])
+
+  // The route can retain selected authorized projects when the user changes
+  // display filters. Only records with a usable mapped coordinate are planned.
+  const routeStops = useMemo<InspectionRouteStop[]>(() => routeStopIds.flatMap(id => {
+    const project = projects.find(item => item.id === id)
+    if (!project || project.displayLatitude === null || project.displayLongitude === null) return []
+    return [{
+      id: project.id,
+      title: project.project_name || 'Untitled Project',
+      area: getCanonicalProjectProvinceOrHuc(project.province, project.municipality) || project.province || '',
+      lgu: getCanonicalProjectLgu(project.province, project.municipality) || project.municipality || '',
+      latitude: project.displayLatitude,
+      longitude: project.displayLongitude,
+    }]
+  }), [projects, routeStopIds])
+
+  const routeCoordinates = useMemo<[number, number][]>(() =>
+    routeStops.map(stop => [stop.latitude, stop.longitude]), [routeStops])
+
+  useEffect(() => {
+    if (loading) return
+    const allowedIds = new Set(projects.filter(item =>
+      item.displayLatitude !== null && item.displayLongitude !== null).map(item => item.id))
+    setRouteStopIds(current => current.every(id => allowedIds.has(id))
+      ? current : current.filter(id => allowedIds.has(id)))
+  }, [projects, loading])
+
+  function toggleRouteStop(id: string) {
+    const project = projects.find(item => item.id === id)
+    if (!project || project.displayLatitude === null || project.displayLongitude === null) return
+    setRouteStopIds(current => current.includes(id) ? current.filter(item => item !== id)
+      : current.length >= MAX_INSPECTION_STOPS ? current : [...current, id])
+  }
+
+  function moveRouteStop(id: string, direction: -1 | 1) {
+    setRouteStopIds(current => {
+      const index = current.indexOf(id)
+      const next = index + direction
+      if (index < 0 || next < 0 || next >= current.length) return current
+      const changed = [...current]
+      ;[changed[index], changed[next]] = [changed[next], changed[index]]
+      return changed
+    })
+  }
 
   const coordinateIssueProjects = useMemo(() => {
     return filteredProjects.filter(
@@ -1555,6 +1612,9 @@ export default function ProjectMap() {
               onInspectionMarkers={setShowInspectionLayer}
               showClusters={showClusters}
               onClusters={setShowClusters}
+              routeOpen={routePlannerOpen}
+              routeCount={routeStops.length}
+              onRouteToggle={() => setRoutePlannerOpen(value => !value)}
               displayed={displayedProjects.length}
               reviewed={desktopGpsReviewCount}
               alerted={desktopAlertCount}
@@ -1876,6 +1936,14 @@ export default function ProjectMap() {
               rows={desktopRows}
               selectedId={selectedPopupProjectId}
               gpsOnly={gpsFilter !== 'all'}
+              routeOpen={routePlannerOpen}
+              routeStops={routeStops}
+              onRouteToggleStop={toggleRouteStop}
+              onRouteMove={moveRouteStop}
+              onRouteClear={() => setRouteStopIds([])}
+              onRouteSuggest={() => setRouteStopIds(suggestVisitOrder(routeStops).map(stop => stop.id))}
+              onRouteFit={() => setRouteFitToken(value => value + 1)}
+              onRouteClose={() => setRoutePlannerOpen(false)}
               onSelect={id => {
                 setSelectedPopupProjectId(id)
                 setMapFocusToken(current => current + 1)
