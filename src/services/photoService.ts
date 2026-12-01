@@ -7,6 +7,7 @@ type ProjectPhotoRow = {
   photo_url: string | null
   caption?: string | null
   uploaded_at?: string | null
+  project_update_id?: string | null
 }
 
 function safeFileName(name: string) {
@@ -131,7 +132,7 @@ export async function getProjectPhotoPage(
 ) {
   const query = supabase
     .from('project_photos')
-    .select('id, photo_url, caption, uploaded_at')
+    .select('id, photo_url, caption, uploaded_at, project_update_id')
     .eq('project_id', projectId)
     .order('uploaded_at', { ascending: false, nullsFirst: false })
     .order('id', { ascending: false })
