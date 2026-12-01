@@ -1702,7 +1702,7 @@ export default function ProjectMap() {
                     <>
                       {showClusters ? (
                         <MarkerClusterGroup
-                          ref={value => { desktopClusterRef.current = value }}
+                          ref={(value: any) => { desktopClusterRef.current = value }}
                           chunkedLoading
                           maxClusterRadius={42}
                           disableClusteringAtZoom={16}
