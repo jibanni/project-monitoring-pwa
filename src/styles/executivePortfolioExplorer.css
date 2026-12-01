@@ -332,3 +332,33 @@
 @media (prefers-reduced-motion: reduce) {
   .exec-insights-overlay * { transition: none !important; }
 }
+
+
+/* On a selected-FY dashboard, the status panel shares width with NADAI.
+   Let its title/actions use two concise rows instead of overlapping the pie. */
+@media (min-width: 1024px) {
+  .exec13-shell .exec13-main:not(.exec22-status-only) .exec13-status-panel:has(.exec-insights-inline) {
+    grid-template-rows: auto minmax(0, 1fr) !important;
+  }
+  .exec13-shell .exec13-main:not(.exec22-status-only) .exec13-status-panel .exec13-panel-heading:has(.exec-insights-inline) {
+    min-height: 72px !important;
+    align-content: center !important;
+  }
+  .exec13-shell .exec13-main:not(.exec22-status-only) .exec-insights-inline {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+}
+
+/* Only the three text actions are kept when a half-width panel cannot
+   accommodate a readable timestamp; import freshness is visible in All FY. */
+@media (min-width: 1024px) and (max-width: 1390px) {
+  .exec13-shell .exec13-main:not(.exec22-status-only) .exec-insights-freshness {
+    display: none !important;
+  }
+  .exec13-shell .exec13-main:not(.exec22-status-only) .exec-insights-links button {
+    padding-inline: 6px !important;
+    font-size: 10.5px !important;
+  }
+}
