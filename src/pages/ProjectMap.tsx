@@ -27,7 +27,6 @@ import { reviewGisGps, getGisMonitoringAlerts, type GisGpsReview } from '../util
 import {
   GisDesktopToolbar,
   GisDesktopSidebar,
-  GisPrintableReport,
   type GisDeskGpsFilter,
   type GisDesktopRow,
   type GisDeskLayer,
@@ -656,23 +655,6 @@ function desktopClusterIcon(group: { getChildCount: () => number }) {
   })
 }
 
-function GisMapPrintResize() {
-  const map = useMap()
-  useEffect(() => {
-    const resize = () => {
-      map.invalidateSize({ pan: false })
-      window.setTimeout(() => map.invalidateSize({ pan: false }), 100)
-    }
-    window.addEventListener('beforeprint', resize)
-    window.addEventListener('afterprint', resize)
-    return () => {
-      window.removeEventListener('beforeprint', resize)
-      window.removeEventListener('afterprint', resize)
-    }
-  }, [map])
-  return null
-}
-
 function MapResizeWatcher({ trigger }: { trigger: unknown }) {
   const map = useMap()
 
@@ -1198,15 +1180,6 @@ export default function ProjectMap() {
 
   const desktopGpsReviewCount = desktopRows.filter(project => project.gps.needsReview).length
   const desktopAlertCount = desktopRows.filter(project => project.alerts.length > 0).length
-  const desktopScope = [
-    provinceFilter !== 'All' ? provinceFilter : 'Region X',
-    municipalityFilter !== 'All' ? municipalityFilter : '',
-    fundingYearFilters.length ? fundingYearFilters.map(year => 'FY '+year).join(', ') : 'All funding years',
-    programFilters.length ? programFilters.join(', ') : 'All programs',
-    statusFilter !== 'All' ? statusFilter : '',
-    riskFilter !== 'All' ? riskFilter : '',
-    gpsFilter !== 'all' ? 'GPS: '+gpsFilter : '',
-  ].filter(Boolean).join(' · ')
 
   const hasActiveFilters =
     !selectedProjectMode &&
@@ -1582,20 +1555,11 @@ export default function ProjectMap() {
               onInspectionMarkers={setShowInspectionLayer}
               showClusters={showClusters}
               onClusters={setShowClusters}
-              onPrint={() => window.print()}
               displayed={displayedProjects.length}
               reviewed={desktopGpsReviewCount}
               alerted={desktopAlertCount}
             />
-            <GisPrintableReport
-              rows={desktopRows}
-              displayed={displayedProjects.length}
-              gpsReview={desktopGpsReviewCount}
-              alertCount={desktopAlertCount}
-              scope={desktopScope}
-              source="PMS10 project registry; field inspection GPS stored separately"
-              layer={mapLayer}
-            />
+
           </>
         )}
 
@@ -1698,7 +1662,6 @@ export default function ProjectMap() {
                   />
 
                   <PersistMapViewport remembered={rememberedViewport} />
-                  {isDesktopViewport && <GisMapPrintResize />}
 
                   <FitMapToMarkers
                     projects={displayedProjects}
