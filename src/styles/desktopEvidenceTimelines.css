@@ -1,0 +1,310 @@
+/* PMS10 desktop-only project evidence timelines.
+   Mobile project details and field workflows are not restyled. */
+@media (min-width: 1024px) {
+  .pdd-workspace .pdet-wide {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .pdd-workspace .pdet-photo-timeline,
+  .pdd-workspace .pdet-contract-section {
+    min-width: 0;
+    color: #244a6a;
+  }
+  .pdd-workspace .pdet-note {
+    margin: 7px 0 11px;
+    color: #718498;
+    font-size: 11px;
+    font-weight: 450;
+    line-height: 1.45;
+  }
+  .pdd-workspace .pdet-empty {
+    margin: 12px 0;
+    color: #6c8197;
+    font-size: 12px;
+  }
+  .pdd-workspace .pdet-photo-events {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    overflow-x: auto;
+    padding: 4px 1px 9px;
+    scrollbar-width: thin;
+  }
+  .pdd-workspace .pdet-photo-event {
+    flex: 0 0 102px;
+    min-width: 102px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    gap: 4px;
+    padding: 0 0 5px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pdd-workspace .pdet-photo-event.is-selected {
+    border-bottom-color: #d6a045;
+  }
+  .pdd-workspace .pdet-photo-event img {
+    width: 100%;
+    height: 68px;
+    border-radius: 2px;
+    object-fit: cover;
+    background: #eef4fa;
+  }
+  .pdd-workspace .pdet-photo-event span { display: block; min-width: 0; }
+  .pdd-workspace .pdet-photo-event strong {
+    display: block;
+    color: #205077;
+    font-size: 10px;
+    font-weight: 680;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pdd-workspace .pdet-photo-event small {
+    display: block;
+    color: #7a8e9f;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  .pdd-workspace .pdet-photo-compare {
+    padding-top: 10px;
+    margin-top: 8px;
+    border-top: 1px solid #e4ebf3;
+  }
+  .pdd-workspace .pdet-photo-compare-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pdd-workspace .pdet-photo-compare-header h3,
+  .pdd-workspace .pdet-heading h3 {
+    margin: 0;
+    color: #143d66;
+    font-size: 14px;
+    font-weight: 720;
+  }
+  .pdd-workspace .pdet-photo-compare-header small,
+  .pdd-workspace .pdet-heading > span {
+    color: #7890a6;
+    font-size: 10px;
+  }
+  .pdd-workspace .pdet-photo-compare-choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 9px 0 12px;
+  }
+  .pdd-workspace .pdet-photo-compare-choices label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    color: #637d95;
+    font-size: 10px;
+  }
+  .pdd-workspace .pdet-photo-compare-choices select {
+    box-sizing: border-box;
+    max-width: 100%;
+    height: 32px;
+    padding: 4px 7px;
+    border: 0;
+    border-bottom: 1px solid #b7cbdd;
+    border-radius: 0;
+    background: #fff;
+    color: #24557b;
+    font-family: inherit;
+    font-size: 11px;
+  }
+  .pdd-workspace .pdet-photo-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .pdd-workspace .pdet-photo-pair figure { min-width: 0; margin: 0; }
+  .pdd-workspace .pdet-photo-pair a {
+    display: block;
+    overflow: hidden;
+    background: #eef4fa;
+  }
+  .pdd-workspace .pdet-photo-pair img {
+    display: block;
+    width: 100%;
+    height: clamp(165px, 21vw, 290px);
+    object-fit: contain;
+  }
+  .pdd-workspace .pdet-photo-pair figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 0;
+  }
+  .pdd-workspace .pdet-photo-pair figcaption strong {
+    color: #174972;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pdd-workspace .pdet-photo-pair figcaption span {
+    color: #466680;
+    font-size: 11px;
+  }
+  .pdd-workspace .pdet-photo-pair figcaption small {
+    color: #7a8fa1;
+    font-size: 10px;
+  }
+  .pdd-workspace .pdet-photo-load {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 10px;
+  }
+  .pdd-workspace .pdet-photo-load button {
+    padding: 4px 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    color: #16598d;
+    font-weight: 680;
+    cursor: pointer;
+  }
+  .pdd-workspace .pdet-photo-load button:disabled {
+    color: #a0afbc;
+    cursor: wait;
+  }
+  .pdd-workspace .pdet-photo-load small { color: #8295a8; font-size: 10px; }
+
+  .pdd-workspace .pdet-contract-section {
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    border: 1px solid #d9e5f0;
+    border-radius: 7px;
+    background: #fff;
+  }
+  .pdd-workspace .pdet-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e5ecf3;
+  }
+  .pdd-workspace .pdet-contract-chart {
+    padding: 13px 0 5px;
+  }
+  .pdd-workspace .pdet-contract-axis {
+    display: flex;
+    justify-content: space-between;
+    margin-left: 112px;
+    margin-bottom: 14px;
+    font-size: 10px;
+    color: #69839a;
+  }
+  .pdd-workspace .pdet-contract-lanes { display: grid; gap: 13px; }
+  .pdd-workspace .pdet-contract-lane {
+    display: grid;
+    grid-template-columns: 106px minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+  }
+  .pdd-workspace .pdet-contract-lane > span {
+    color: #4a6d88;
+    font-size: 11px;
+    font-weight: 680;
+  }
+  .pdd-workspace .pdet-contract-track {
+    position: relative;
+    min-height: 11px;
+    height: 11px;
+    border-radius: 2px;
+    background: #eef3f8;
+  }
+  .pdd-workspace .pdet-contract-track > i {
+    position: absolute;
+    top: 2px;
+    display: block;
+    height: 7px;
+    border-radius: 1px;
+  }
+  .pdd-workspace .pdet-contract-track .pdet-term-original {
+    background: #245f9b;
+    min-width: 2px;
+  }
+  .pdd-workspace .pdet-contract-track .pdet-term-revised {
+    background: #dc9c32;
+    min-width: 2px;
+  }
+  .pdd-workspace .pdet-contract-track .pdet-milestone {
+    top: -4px;
+    width: 3px;
+    height: 19px;
+    border-radius: 1px;
+    background: #456b91;
+  }
+  .pdd-workspace .pdet-contract-track .pdet-target { background: #15a05a; }
+  .pdd-workspace .pdet-contract-track .pdet-original { background: #164775; }
+  .pdd-workspace .pdet-contract-track .pdet-revised { background: #d79934; }
+  .pdd-workspace .pdet-contract-track .pdet-inspection {
+    width: 5px;
+    border-radius: 3px;
+    background: #b15c6d;
+  }
+  .pdd-workspace .pdet-contract-dates {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 14px;
+    padding-top: 13px;
+    border-top: 1px solid #e4ebf3;
+  }
+  .pdd-workspace .pdet-contract-dates > div {
+    display: flex;
+    flex-direction: column;
+    padding: 9px 0;
+    gap: 3px;
+    border-bottom: 1px solid #edf1f5;
+  }
+  .pdd-workspace .pdet-contract-dates span {
+    color: #7188a0;
+    font-size: 10px;
+  }
+  .pdd-workspace .pdet-contract-dates strong {
+    color: #24486b;
+    font-weight: 680;
+    font-size: 12px;
+  }
+  .pdd-workspace .pdet-contract-warning {
+    grid-column: 1 / -1;
+    margin: 10px 0 0;
+    color: #a34e2c;
+    font-size: 11px;
+  }
+  .pdd-workspace .pdet-contract-progress {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding-top: 13px;
+  }
+  .pdd-workspace .pdet-contract-progress > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: baseline;
+    border-bottom: 1px solid #e4ebf3;
+    padding-bottom: 8px;
+  }
+  .pdd-workspace .pdet-contract-progress span { color: #496981; font-size: 11px; }
+  .pdd-workspace .pdet-contract-progress strong {
+    color: #134c75; font-size: 13px; white-space: nowrap;
+  }
+  .pdd-workspace .pdet-contract-progress > p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+}
