@@ -5,8 +5,7 @@
  */
 .pm-gis-desktop-tools,
 .pm-gis-extended-side,
-.pm-gis-resize-grip,
-.pm-gis-print-report {display:none}
+.pm-gis-resize-grip {display:none}
 
 @media (min-width: 1024px) {
   .pm-map-page.pm-gis-enhanced-desktop .pm-gis-desktop-tools {
@@ -248,7 +247,6 @@
     width:80%;height:80%;background:#15588e;border-radius:50%;
     font-weight:750;font-size:11px;
   }
-  .pm-gis-print-report {display:none !important}
 }
 
 @media (min-width:1024px) and (max-width:1279px) {
@@ -260,56 +258,7 @@
   .pm-gis-side-row {transition:none}
 }
 
-@media print {
-  @page {size:A4 landscape;margin:12mm}
-  body:has(.pm-map-page) {background:#fff !important}
-  body:has(.pm-map-page) .app-desktop-sidebar,
-  body:has(.pm-map-page) .pm-map-page .pm-map-filter-card,
-  body:has(.pm-map-page) .pm-map-page .pm-map-summary-grid,
-  body:has(.pm-map-page) .pm-map-page .pm-map-selected-card,
-  body:has(.pm-map-page) .pm-map-page .pm-gis-desktop-tools,
-  body:has(.pm-map-page) .pm-map-page .pm-map-floating-actions,
-  body:has(.pm-map-page) .pm-map-page .pm-map-legend,
-  body:has(.pm-map-page) .pm-map-page .pm-map-side-panel,
-  body:has(.pm-map-page) .pm-map-page .pm-gis-resize-grip,
-  body:has(.pm-map-page) .pm-map-page .pm-map-main-card > .pm-map-card-header,
-  body:has(.pm-map-page) .pm-map-page .pm-map-mobile-floating-summary,
-  body:has(.pm-map-page) .pm-map-page .leaflet-control {display:none !important}
-  body:has(.pm-map-page) main.pm-map-page {
-    display:flex !important;
-    flex-direction:column !important;
-    width:100% !important;max-width:none !important;
-    margin:0 !important;padding:0 !important;
-    overflow:visible !important;
-  }
-  body:has(.pm-map-page) .pm-gis-print-report {display:contents !important}
-  body:has(.pm-map-page) .pm-gis-print-report > header {order:1}
-  body:has(.pm-map-page) .pm-gis-print-map-heading {order:2}
-  body:has(.pm-map-page) .pm-map-workspace {order:3;display:block !important;width:100% !important}
-  body:has(.pm-map-page) .pm-gis-print-map-note {order:4}
-  body:has(.pm-map-page) .pm-gis-print-list {order:5}
-  body:has(.pm-map-page) .pm-map-main-card {
-    display:block !important;
-    width:100% !important;height:118mm !important;
-    min-height:118mm !important;max-height:118mm !important;
-    border:1px solid #ccc !important;
-    box-shadow:none !important;
-    break-inside:avoid;
-  }
-  body:has(.pm-map-page) .pm-map-shell,
-  body:has(.pm-map-page) .pm-leaflet-map {height:100% !important;min-height:0 !important}
-  .pm-gis-print-report h1 {font-size:20px;margin:0 0 5px}
-  .pm-gis-print-report header p {font-size:11px;margin:3px 0}
-  .pm-gis-print-map-heading {font-weight:700;font-size:12px;margin:12px 0 5px}
-  .pm-gis-print-map-note {font-size:10px;color:#444}
-  .pm-gis-print-list {font-size:9px;margin-top:10px}
-  .pm-gis-print-list h2 {font-size:12px;margin:0 0 6px}
-  .pm-gis-print-list table {width:100%;border-collapse:collapse;font-size:9px}
-  .pm-gis-print-list th,.pm-gis-print-list td {
-    padding:5px;border:1px solid #ccd6df;text-align:left;vertical-align:top;
-  }
-  .pm-gis-print-list tr {break-inside:avoid}
-}
+
 
 
 /* GIS workspace refinement: simple aligned controls, no additional bubbles.
@@ -446,25 +395,9 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .pm-gis-desktop-tools > .pm-gis-tools-end > .pm-gis-print-action {
-    border: 0 !important;
-    border-left: 1px solid #cddae6 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    padding: 5px 1px 5px 15px !important;
-    color: #15588d !important;
-    font-size: 11.5px !important;
-    font-weight: 700 !important;
-    white-space: nowrap;
-    cursor: pointer;
-  }
 
-  .pm-gis-desktop-tools > .pm-gis-tools-end > .pm-gis-print-action:hover {
-    color: #0d3b62 !important;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
+
+
 
   /* Next priority: triage and search GPS issues without scrolling 1,000+ rows. */
   .pm-gis-extended-side .pm-gis-review-controls {
@@ -561,5 +494,269 @@
   }
   .pm-gis-desktop-tools .pm-gis-tools-counts > span {
     padding: 0 6px;
+  }
+}
+
+
+/* GPS Validation Management Summary · desktop only.
+   Flat ranked review register, not additional cards or bubble frames. */
+@media (min-width: 1024px) {
+  .pm-map-page.pm-gis-enhanced-desktop .pm-gis-management {
+    display: block;
+    min-width: 0;
+    flex: 0 0 auto;
+    padding: 0;
+    border-bottom: 1px solid #d7e3ee;
+    background: #fff;
+  }
+
+  .pm-gis-management-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 11px 7px;
+    background: #f7faff;
+  }
+
+  .pm-gis-management-toggle {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    margin: 0;
+    padding: 2px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #174e7c;
+    font-size: 10px;
+    font-weight: 770;
+    letter-spacing: .055em;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .pm-gis-management-toggle > span {
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  .pm-gis-management-header > span {
+    color: #9a5336;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .pm-gis-management-context {
+    margin: 0;
+    padding: 8px 11px 3px;
+    color: #697f94;
+    font-size: 10px;
+    line-height: 1.45;
+  }
+
+  .pm-gis-management-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 9px;
+    padding: 7px 11px 9px;
+  }
+
+  .pm-gis-management-controls > label {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .pm-gis-management-controls label > span {
+    color: #60778e;
+    font-size: 9px;
+    font-weight: 680;
+  }
+
+  .pm-gis-management-controls select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 31px;
+    border: 0;
+    border-bottom: 1px solid #bfcedc;
+    border-radius: 0;
+    padding: 3px 4px;
+    box-shadow: none;
+    background: #fff;
+    color: #234c73;
+    font-size: 10.5px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .pm-gis-management-columns {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 11px;
+    border-top: 1px solid #e4ebf2;
+    border-bottom: 1px solid #e4ebf2;
+    color: #73899e;
+    font-size: 9px;
+    font-weight: 680;
+    letter-spacing: .015em;
+  }
+
+  .pm-gis-management-groups {
+    max-height: 215px;
+    overflow: auto;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+  }
+
+  .pm-gis-management-group {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+    min-height: 44px;
+    margin: 0;
+    padding: 7px 11px;
+    border: 0;
+    border-bottom: 1px solid #e5edf3;
+    border-left: 3px solid transparent;
+    border-radius: 0;
+    background: #fff;
+    text-align: left;
+    box-shadow: none;
+    cursor: pointer;
+  }
+
+  .pm-gis-management-group:hover {
+    background: #f5f9fe;
+  }
+
+  .pm-gis-management-group.is-active {
+    background: #edf5fc;
+    border-left-color: #dca345;
+  }
+
+  .pm-gis-management-group-name {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .pm-gis-management-group-name strong {
+    display: block;
+    overflow: hidden;
+    color: #244b71;
+    font-size: 10.5px;
+    font-weight: 690;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .pm-gis-management-rank {
+    color: #7c91a4;
+    font-weight: 530;
+  }
+
+  .pm-gis-management-group-name small {
+    display: block;
+    padding-top: 3px;
+    color: #8795a4;
+    font-size: 9px;
+    line-height: 1.28;
+  }
+
+  .pm-gis-management-group-count {
+    flex: 0 0 auto;
+    min-width: 65px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pm-gis-management-group-count strong {
+    display: block;
+    color: #1d4f79;
+    font-size: 12px;
+    font-weight: 760;
+    line-height: 1.3;
+  }
+
+  .pm-gis-management-group-count small {
+    display: block;
+    color: #6f8397;
+    font-size: 9px;
+    line-height: 1.3;
+  }
+
+  .pm-gis-management-empty {
+    padding: 8px 11px;
+    color: #7890a4;
+    font-size: 10.5px;
+  }
+
+  .pm-gis-management-more {
+    display: block;
+    width: 100%;
+    padding: 7px 11px;
+    border: 0;
+    border-top: 1px solid #e5ecf2;
+    border-radius: 0;
+    background: #fff;
+    color: #16578c;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 680;
+    cursor: pointer;
+  }
+
+  .pm-gis-management-more:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .pm-gis-management-focus {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    justify-content: space-between;
+    padding: 7px 11px;
+    border-top: 1px solid #d9e5f0;
+    background: #edf5fc;
+    color: #5b748d;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+
+  .pm-gis-management-focus strong {
+    color: #1a4d76;
+    font-weight: 760;
+  }
+
+  .pm-gis-management-focus button {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    padding: 2px 0;
+    color: #155a8d;
+    font-weight: 760;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .pm-gis-management-toggle:focus-visible,
+  .pm-gis-management-controls select:focus-visible,
+  .pm-gis-management-group:focus-visible,
+  .pm-gis-management-more:focus-visible,
+  .pm-gis-management-focus button:focus-visible {
+    outline: 2px solid #d4a251 !important;
+    outline-offset: 2px !important;
   }
 }
