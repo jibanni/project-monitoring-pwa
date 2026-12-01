@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { GisAlert, GisGpsReview } from '../utils/gisDesktopAnalysis'
+import GisValidationManagementSummary, { getGisSummaryKey, type GisSummaryFocus } from './GisValidationManagementSummary'
 
 export type GisDeskLayer = 'street' | 'satellite' | 'terrain'
 export type GisDeskGpsFilter = 'all' | 'mapped' | 'missing' | 'review' | 'inspection' | 'registry'
@@ -34,7 +35,6 @@ export function GisDesktopToolbar({
   onInspectionMarkers,
   showClusters,
   onClusters,
-  onPrint,
   displayed,
   reviewed,
   alerted,
@@ -47,7 +47,6 @@ export function GisDesktopToolbar({
   onInspectionMarkers: (value: boolean) => void
   showClusters: boolean
   onClusters: (value: boolean) => void
-  onPrint: () => void
   displayed: number
   reviewed: number
   alerted: number
@@ -91,9 +90,6 @@ export function GisDesktopToolbar({
         <span><strong>{reviewed.toLocaleString('en-PH')}</strong> GPS review</span>
         <span><strong>{alerted.toLocaleString('en-PH')}</strong> alerts</span>
       </div>
-      <button type="button" className="pm-gis-print-action" onClick={onPrint} title="Print the GIS monitoring report or save as PDF">
-        Print / PDF
-      </button>
     </div>
   </div>
 }
@@ -117,6 +113,7 @@ export function GisDesktopSidebar({
   const [reviewExpanded, setReviewExpanded] = useState('')
   const [reviewCategory, setReviewCategory] = useState<'all' | 'invalid' | 'discrepancy' | 'registry-missing' | 'missing'>('all')
   const [reviewSearch, setReviewSearch] = useState('')
+  const [managementFocus, setManagementFocus] = useState<GisSummaryFocus | null>(null)
   const [visibleCount, setVisibleCount] = useState(60)
   const selectedRef = useRef<HTMLDivElement | null>(null)
   const reviewPriority = (code: GisGpsReview['code']) => {
@@ -135,9 +132,10 @@ export function GisDesktopSidebar({
     missing: review.filter(row => row.gps.code === 'missing').length,
   }
   const alerts = rows.filter(row => row.alerts.length)
-  const reviewByCategory = review.filter(row => reviewCategory === 'all' ||
+  const reviewByCategory = review.filter(row => (reviewCategory === 'all' ||
     (reviewCategory === 'invalid' ? row.gps.code === 'invalid' || row.gps.code === 'field-invalid'
-      : row.gps.code === reviewCategory))
+      : row.gps.code === reviewCategory)) &&
+    (!managementFocus || getGisSummaryKey(row, managementFocus.dimension) === managementFocus.id))
   const textQuery = reviewSearch.trim().toLowerCase()
   const matchedRecords = tab === 'gps'
     ? reviewByCategory.filter(row => !textQuery || [row.title, row.code, row.lgu, row.area, row.barangay].some(value => value.toLowerCase().includes(textQuery)))
@@ -146,7 +144,7 @@ export function GisDesktopSidebar({
 
   useEffect(() => {
     setVisibleCount(60)
-  }, [tab, reviewCategory, reviewSearch])
+  }, [tab, reviewCategory, reviewSearch, managementFocus])
 
   useEffect(() => {
     if (tab === 'projects' && selectedId) selectedRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -170,6 +168,11 @@ export function GisDesktopSidebar({
           ? 'Monitoring concerns are evidence-based and do not change project risk levels.'
           : 'Select a project to locate it on the map.'}
     </div>
+    {tab === 'gps' && <GisValidationManagementSummary
+      rows={rows}
+      focus={managementFocus}
+      onFocus={setManagementFocus}
+    />}
     {tab === 'gps' && <div className="pm-gis-review-controls">
       <div className="pm-gis-review-summary" aria-label="GPS review breakdown">
         <strong>{reviewCounts.invalid + reviewCounts.discrepancy}</strong> invalid / conflicting
@@ -232,50 +235,6 @@ export function GisDesktopSidebar({
     <div className="pm-gis-side-footer">
       {gpsOnly ? 'GPS availability filter applied · ' : ''}
       {Math.min(matchedRecords.length, visibleCount).toLocaleString('en-PH')} of {matchedRecords.length.toLocaleString('en-PH')} records
-    </div>
-  </div>
-}
-
-export function GisPrintableReport({
-  rows,
-  displayed,
-  gpsReview,
-  alertCount,
-  scope,
-  source,
-  layer,
-}: {
-  rows: GisDesktopRow[]
-  displayed: number
-  gpsReview: number
-  alertCount: number
-  scope: string
-  source: string
-  layer: GisDeskLayer
-}) {
-  return <div className="pm-gis-print-report">
-    <header>
-      <h1>PMS10 · GIS Monitoring Report</h1>
-      <p>DILG Region X · PDMU · {new Date().toLocaleString('en-PH', {timeZone:'Asia/Manila'})} PHT</p>
-      <p><strong>Scope:</strong> {scope}</p>
-      <p><strong>Data source:</strong> {source} · <strong>Basemap:</strong> {layer}</p>
-      <p><strong>Projects in scope:</strong> {rows.length} · <strong>Mapped:</strong> {displayed} · <strong>GPS review:</strong> {gpsReview} · <strong>Projects with monitoring alerts:</strong> {alertCount}</p>
-      <p><strong>Risk legend:</strong> <span style={{color:'#16a34a'}}>●</span> No Risk · <span style={{color:'#facc15'}}>●</span> Low · <span style={{color:'#f97316'}}>●</span> Moderate · <span style={{color:'#dc2626'}}>●</span> High</p>
-    </header>
-    <p className="pm-gis-print-map-heading">Geographic overview (current visible map)</p>
-    <p className="pm-gis-print-map-note">The map below uses the current GIS viewport and visible basemap tiles. Map imagery is subject to the provider's attribution and print availability.</p>
-    <div className="pm-gis-print-list">
-      <h2>Project monitoring register (first {Math.min(rows.length, 60)} of {rows.length})</h2>
-      <table>
-        <thead><tr><th>Project</th><th>Area</th><th>Status / Risk</th><th>GPS / Concerns</th></tr></thead>
-        <tbody>{rows.slice(0,60).map(row=><tr key={row.id}>
-          <td>{row.title}<br/>{row.code}</td>
-          <td>{row.area}<br/>{row.lgu}</td>
-          <td>{row.status}<br/>{row.risk}</td>
-          <td>{row.gps.label}{row.alerts.length ? ' · '+row.alerts.map(a=>a.label).join(', ') : ''}</td>
-        </tr>)}</tbody>
-      </table>
-      {rows.length > 60 && <p>For a focused report, narrow the GIS filters and print again. Only the first 60 records are included in a printout.</p>}
     </div>
   </div>
 }
