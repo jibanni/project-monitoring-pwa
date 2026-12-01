@@ -10,6 +10,7 @@ export type InspectionRouteStop = {
   lgu: string
   latitude: number
   longitude: number
+  gpsSource?: 'Field inspection GPS' | 'Project registry GPS'
 }
 
 export const MAX_INSPECTION_STOPS = 9
