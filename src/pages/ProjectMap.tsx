@@ -661,6 +661,29 @@ function desktopClusterIcon(group: { getChildCount: () => number }) {
   })
 }
 
+/** Fit the selected desktop inspection stops when the user requests it. */
+function FocusInspectionRoute({
+  coordinates,
+  token,
+}: {
+  coordinates: [number, number][]
+  token: number
+}) {
+  const map = useMap()
+  useEffect(() => {
+    if (!token || coordinates.length < 2) return
+    const bounds = L.latLngBounds(coordinates)
+    if (!bounds.isValid()) return
+    map.fitBounds(bounds, {
+      animate: true,
+      duration: .65,
+      padding: [35, 35],
+      maxZoom: 13,
+    })
+  }, [map, token, coordinates])
+  return null
+}
+
 function MapResizeWatcher({ trigger }: { trigger: unknown }) {
   const map = useMap()
 
@@ -1730,6 +1753,10 @@ export default function ProjectMap() {
                     preserveInitialView={Boolean(rememberedViewport) && !selectedProjectMode}
                   />
 
+                  {isDesktopViewport && routePlannerOpen && (
+                    <FocusInspectionRoute coordinates={routeCoordinates} token={routeFitToken} />
+                  )}
+
                   {isDesktopViewport && (
                     <FocusSelectedDesktopGisProject
                       project={displayedProjects.find(p => p.id === selectedPopupProjectId) || null}
@@ -1738,6 +1765,32 @@ export default function ProjectMap() {
                       clusterRef={desktopClusterRef}
                     />
                   )}
+
+                  {isDesktopViewport && routePlannerOpen && routeCoordinates.length >= 2 && (
+                    <Polyline
+                      positions={routeCoordinates}
+                      pathOptions={{ color: '#cf8b29', weight: 4, opacity: .9, dashArray: '7 6' }}
+                    />
+                  )}
+
+                  {isDesktopViewport && routePlannerOpen && routeStops.map((stop, index) => (
+                    <Marker key={`route-stop-${stop.id}`}
+                      position={[stop.latitude, stop.longitude]}
+                      zIndexOffset={1000}
+                      icon={L.divIcon({
+                        className: 'pm-inspection-route-map-marker',
+                        html: `<span>${index + 1}</span>`,
+                        iconSize: [29, 29],
+                        iconAnchor: [14, 14],
+                      })}
+                    >
+                      <Popup>
+                        <strong>Stop {index + 1}: {stop.title}</strong>
+                        <p>{stop.lgu}{stop.area && stop.area !== stop.lgu ? ` · ${stop.area}` : ''}</p>
+                        <small>Inspection itinerary: direct-line sequence only</small>
+                      </Popup>
+                    </Marker>
+                  ))}
 
                   {isDesktopViewport ? (
                     <>
