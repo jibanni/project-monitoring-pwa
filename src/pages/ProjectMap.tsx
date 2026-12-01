@@ -1115,6 +1115,41 @@ export default function ProjectMap() {
     )
   }, [filteredProjects])
 
+  const desktopRows = useMemo<GisDesktopRow[]>(() => filteredProjects.map(project => {
+    const gps = gpsReviews.get(project.id) || reviewGisGps(project, updateMap.get(project.id) || [])
+    return {
+      id: project.id,
+      title: project.project_name || 'Untitled Project',
+      code: String(project.subaybayan_project_code || ''),
+      area: getCanonicalProjectProvinceOrHuc(project.province, project.municipality) || project.province || 'Unassigned',
+      lgu: getCanonicalProjectLgu(project.province, project.municipality) || project.municipality || 'Unknown LGU',
+      barangay: project.barangay || '',
+      year: formatFundingYear(project.funding_year),
+      program: getProjectFundingProgram(project),
+      status: project.status || 'Unspecified',
+      risk: getComputedRiskLevel(project),
+      cost: formatPhpFull(project.budget),
+      latitude: project.displayLatitude,
+      longitude: project.displayLongitude,
+      locationSource: project.coordinateLabel,
+      canUpdate: canUpdateProjectByAor(project, auth),
+      gps,
+      alerts: getGisMonitoringAlerts(project),
+    }
+  }), [filteredProjects, gpsReviews, updateMap, auth])
+
+  const desktopGpsReviewCount = desktopRows.filter(project => project.gps.needsReview).length
+  const desktopAlertCount = desktopRows.filter(project => project.alerts.length > 0).length
+  const desktopScope = [
+    provinceFilter !== 'All' ? provinceFilter : 'Region X',
+    municipalityFilter !== 'All' ? municipalityFilter : '',
+    fundingYearFilters.length ? fundingYearFilters.map(year => 'FY '+year).join(', ') : 'All funding years',
+    programFilters.length ? programFilters.join(', ') : 'All programs',
+    statusFilter !== 'All' ? statusFilter : '',
+    riskFilter !== 'All' ? riskFilter : '',
+    gpsFilter !== 'all' ? 'GPS: '+gpsFilter : '',
+  ].filter(Boolean).join(' · ')
+
   const hasActiveFilters =
     !selectedProjectMode &&
     (searchTerm.trim() !== '' ||
@@ -1245,7 +1280,10 @@ export default function ProjectMap() {
 
   return (
     <>
-      <main className={`pm-map-page ${isMapScrolled ? 'is-map-scrolled' : ''}`}>
+      <main
+        className={`pm-map-page ${isMapScrolled ? 'is-map-scrolled' : ''} ${isDesktopViewport ? 'pm-gis-enhanced-desktop' : ''}`}
+        style={isDesktopViewport ? { ['--pm-map-desktop-panel-w' as string]: `${desktopPanelWidth}px` } : undefined}
+      >
         {!isDesktopViewport && (
           <section className="pm-map-hero">
             <div>
@@ -1430,6 +1468,35 @@ export default function ProjectMap() {
           </section>
         )}
 
+        {isDesktopViewport && (
+          <>
+            <GisDesktopToolbar
+              mapLayer={mapLayer}
+              onLayer={setMapLayer}
+              gpsFilter={gpsFilter}
+              onGpsFilter={setGpsFilter}
+              showInspectionMarkers={showInspectionLayer}
+              onInspectionMarkers={setShowInspectionLayer}
+              showClusters={showClusters}
+              onClusters={setShowClusters}
+              onPrint={() => window.print()}
+              onCsv={() => exportGisCsv(desktopRows)}
+              displayed={displayedProjects.length}
+              reviewed={desktopGpsReviewCount}
+              alerted={desktopAlertCount}
+            />
+            <GisPrintableReport
+              rows={desktopRows}
+              displayed={displayedProjects.length}
+              gpsReview={desktopGpsReviewCount}
+              alertCount={desktopAlertCount}
+              scope={desktopScope}
+              source="PMS10 project registry; field inspection GPS stored separately"
+              layer={mapLayer}
+            />
+          </>
+        )}
+
         <section className="pm-map-workspace">
           <div className="pm-map-card pm-map-main-card">
             <div className="pm-map-card-header">
@@ -1500,7 +1567,14 @@ export default function ProjectMap() {
                   zoomControl
                   closePopupOnClick={false}
                 >
-                  {mapLayer === 'satellite' ? (
+                  {isDesktopViewport && mapLayer === 'terrain' ? (
+                    <TileLayer
+                      key="terrain"
+                      attribution="Tiles &copy; Esri — Sources: Esri, HERE, Garmin, USGS, Intermap, and contributors"
+                      url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
+                      maxZoom={18}
+                    />
+                  ) : mapLayer === 'satellite' ? (
                     <TileLayer
                       key="satellite"
                       attribution="Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
@@ -1518,7 +1592,7 @@ export default function ProjectMap() {
                   )}
 
                   <MapResizeWatcher
-                    trigger={`${displayedProjects.length}-${searchTerm}-${showFilters}-${isMapFullscreen}-${mapLayer}`}
+                    trigger={`${displayedProjects.length}-${searchTerm}-${showFilters}-${isMapFullscreen}-${mapLayer}-${desktopPanelWidth}`}
                   />
 
                   <PersistMapViewport remembered={rememberedViewport} />
@@ -1526,7 +1600,7 @@ export default function ProjectMap() {
                   <FitMapToMarkers
                     projects={displayedProjects}
                     focusSignal={focusSignal}
-                    filterKey={`${selectedProjectId}-${searchTerm}-${provinceFilter}-${municipalityFilter}-${fundingYearFilters.join(',')}-${programFilters.join(',')}-${statusFilter}-${riskFilter}`}
+                    filterKey={`${selectedProjectId}-${searchTerm}-${provinceFilter}-${municipalityFilter}-${fundingYearFilters.join(',')}-${programFilters.join(',')}-${statusFilter}-${riskFilter}-${isDesktopViewport ? gpsFilter : ''}`}
                     preserveInitialView={Boolean(rememberedViewport) && !selectedProjectMode}
                   />
 
@@ -1644,7 +1718,52 @@ export default function ProjectMap() {
             </div>
           </div>
 
+          {isDesktopViewport && !isMapFullscreen && (
+            <div
+              className="pm-gis-resize-grip"
+              role="separator"
+              aria-label="Resize GIS project panel"
+              aria-orientation="vertical"
+              aria-valuemin={290}
+              aria-valuemax={520}
+              aria-valuenow={desktopPanelWidth}
+              tabIndex={0}
+              onKeyDown={event => {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                event.preventDefault()
+                setDesktopPanelWidth(width => Math.max(290, Math.min(520, width + (event.key === 'ArrowLeft' ? 22 : -22))))
+              }}
+              onPointerDown={event => {
+                if (event.button !== 0) return
+                event.preventDefault()
+                const handle = event.currentTarget
+                handle.setPointerCapture(event.pointerId)
+                const startX = event.clientX
+                const originalWidth = desktopPanelWidth
+                const onPointerMove = (moveEvent: PointerEvent) =>
+                  setDesktopPanelWidth(Math.max(290, Math.min(520, originalWidth + startX - moveEvent.clientX)))
+                const onPointerEnd = () => {
+                  handle.removeEventListener('pointermove', onPointerMove)
+                  handle.removeEventListener('pointerup', onPointerEnd)
+                  handle.removeEventListener('pointercancel', onPointerEnd)
+                }
+                handle.addEventListener('pointermove', onPointerMove)
+                handle.addEventListener('pointerup', onPointerEnd, { once: true })
+                handle.addEventListener('pointercancel', onPointerEnd, { once: true })
+              }}
+            />
+          )}
+
           <aside className="pm-map-side-panel">
+            {isDesktopViewport && <GisDesktopSidebar
+              rows={desktopRows}
+              selectedId={selectedPopupProjectId}
+              gpsOnly={gpsFilter !== 'all'}
+              onSelect={id => {
+                setSelectedPopupProjectId(id)
+                setMapFocusToken(current => current + 1)
+              }}
+            />}
             <section className="pm-map-list-card">
               <div className="pm-map-card-header">
                 <div>
