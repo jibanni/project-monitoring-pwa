@@ -19,6 +19,7 @@ import {
 import '../styles/layout.css'
 import '../styles/sidebarFooterDesktopPolish.css'
 import '../styles/sidebarBrandingPolish.css'
+import '../styles/sidebarInstitutionalRefresh.css'
 import '../styles/dashboardDataSourceSwitch.css'
 
 const InspectionFollowUps = lazy(() => import('./InspectionFollowUps'))
@@ -103,6 +104,13 @@ const NAV_ITEMS: NavItem[] = [
     icon: 'users',
     adminOnly: true,
   },
+]
+
+// Presentation groups only. NAV_ITEMS remains the single source of routes and permissions.
+const DESKTOP_NAV_GROUPS: { label: string; itemKeys: string[] }[] = [
+  { label: 'Overview', itemKeys: ['dashboard', 'projects', 'map'] },
+  { label: 'Monitoring & Reporting', itemKeys: ['comparison', 'reports', 'sync'] },
+  { label: 'Administration', itemKeys: ['advisories', 'users'] },
 ]
 
 function getInitials(name: string) {
@@ -871,41 +879,60 @@ export default function Layout({ children }: LayoutProps) {
           onFocus={() => void preloadRoute('/dashboard')}
         >
           <span className="app-sidebar-logo-wrap" aria-hidden="true">
-            <img src="/dilg-logo.png" alt="DILG Logo" className="app-sidebar-logo" />
+            <img src="/dilg-logo.png" alt="" className="app-sidebar-logo" />
           </span>
-
           <span className="app-sidebar-brand-copy">
-            <strong>PMS10</strong>
-            <span>Project Monitoring System</span>
+            <strong>PMS<span className="app-sidebar-brand-ten">10</span></strong>
+            <span className="app-sidebar-brand-subtitle">Project Monitoring System</span>
           </span>
         </NavLink>
+        <button
+          type="button"
+          className="app-sidebar-collapse-button app-sidebar-top-collapse"
+          onClick={() => setDesktopSidebarCollapsed((current) => !current)}
+          aria-expanded={!desktopSidebarCollapsed}
+          aria-label={desktopSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={desktopSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14.8 5.6 8.4 12l6.4 6.4 1.4-1.4-5-5 5-5-1.4-1.4Z" />
+          </svg>
+        </button>
       </div>
 
-      <div className="app-sidebar-section-label">Workspace</div>
-
       <nav className="app-sidebar-nav" aria-label="PMS10 workspace">
-        {visibleNavItems.map((item) => {
-          const active = isItemActive(item)
-          const destination = getItemDestination(item)
+        {DESKTOP_NAV_GROUPS.map(({ label, itemKeys }) => {
+          const items = visibleNavItems.filter((item) => itemKeys.includes(item.key))
+          if (items.length === 0) return null
 
           return (
-            <NavLink
-              key={item.key}
-              to={destination}
-              end={item.key === 'dashboard' || item.key === 'projects'}
-              className={['app-sidebar-link', active ? 'active' : '']
-                .filter(Boolean)
-                .join(' ')}
-              aria-current={active ? 'page' : undefined}
-              title={desktopSidebarCollapsed ? item.label : undefined}
-              onPointerEnter={() => void preloadRoute(destination)}
-              onFocus={() => void preloadRoute(destination)}
-            >
-              <span className="app-sidebar-link-icon" aria-hidden="true">
-                <AppIcon type={item.icon} />
-              </span>
-              <span className="app-sidebar-link-label">{item.label}</span>
-            </NavLink>
+            <div className="app-sidebar-nav-group" role="group" aria-label={label} key={label}>
+              <div className="app-sidebar-section-label" aria-hidden="true">{label}</div>
+              {items.map((item) => {
+                const active = isItemActive(item)
+                const destination = getItemDestination(item)
+
+                return (
+                  <NavLink
+                    key={item.key}
+                    to={destination}
+                    end={item.key === 'dashboard' || item.key === 'projects'}
+                    className={['app-sidebar-link', active ? 'active' : '']
+                      .filter(Boolean)
+                      .join(' ')}
+                    aria-current={active ? 'page' : undefined}
+                    title={desktopSidebarCollapsed ? item.label : undefined}
+                    onPointerEnter={() => void preloadRoute(destination)}
+                    onFocus={() => void preloadRoute(destination)}
+                  >
+                    <span className="app-sidebar-link-icon" aria-hidden="true">
+                      <AppIcon type={item.icon} />
+                    </span>
+                    <span className="app-sidebar-link-label">{item.label}</span>
+                  </NavLink>
+                )
+              })}
+            </div>
           )
         })}
       </nav>
@@ -935,31 +962,11 @@ export default function Layout({ children }: LayoutProps) {
 
       <div className="app-sidebar-footer">
         <div className="app-sidebar-office">
-          <span className="app-sidebar-office-mark">X</span>
           <span className="app-sidebar-office-copy">
             <strong>DILG Region X – PDMU</strong>
-            <span className="app-sidebar-office-system">
-              PMS10
-            </span>
-            <span className="app-sidebar-office-copyright">
-              © 2026 DILG Region X – PDMU
-            </span>
+            <span className="app-sidebar-office-system">Project Monitoring System</span>
           </span>
         </div>
-
-        <button
-          type="button"
-          className="app-sidebar-collapse-button"
-          onClick={() => setDesktopSidebarCollapsed((current) => !current)}
-          aria-expanded={!desktopSidebarCollapsed}
-          aria-label={desktopSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={desktopSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M14.8 5.6 8.4 12l6.4 6.4 1.4-1.4-5-5 5-5-1.4-1.4Z" />
-          </svg>
-          <span>Collapse sidebar</span>
-        </button>
       </div>
     </aside>
   )
