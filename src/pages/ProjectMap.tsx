@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   CircleMarker,
+  Marker,
   MapContainer,
   Popup,
   TileLayer,
@@ -10,6 +11,7 @@ import {
   useMapEvents,
 } from 'react-leaflet'
 import L from 'leaflet'
+import MarkerClusterGroup from 'react-leaflet-cluster'
 import 'leaflet/dist/leaflet.css'
 import { supabase } from '../lib/supabase'
 import { useSharedProjects } from '../lib/projectDataCache'
@@ -21,6 +23,16 @@ import SingleSelectFilter from '../components/SingleSelectFilter'
 import { matchesMultiFilter, normalizeMultiFilterValue } from '../utils/multiFilter'
 import { readPageView, writePageView } from '../lib/pageViewMemory'
 import { getComputedRiskLevel, getTargetPhysicalInfo } from '../utils/projectVariance'
+import { reviewGisGps, getGisMonitoringAlerts, type GisGpsReview } from '../utils/gisDesktopAnalysis'
+import {
+  GisDesktopToolbar,
+  GisDesktopSidebar,
+  GisPrintableReport,
+  exportGisCsv,
+  type GisDeskGpsFilter,
+  type GisDesktopRow,
+  type GisDeskLayer,
+} from '../components/GisDesktopInspector'
 import { buildProgramFilterOptions, getProjectFundingProgram } from '../utils/program'
 import {
   canUpdateProject as canUpdateProjectByAor,
@@ -34,6 +46,7 @@ import '../styles/projectMap.css'
 import '../styles/unifiedFilters.css'
 import '../styles/pageHero.css'
 import '../styles/projectMapDesktop.css'
+import '../styles/gisDesktopEnhancements.css'
 
 import '../styles/filterUniformityV6.css'
 const MINDANAO_BOUNDS = {
@@ -65,6 +78,7 @@ type MapPageMemory = {
   programFilter?: string
   statusFilter: string
   riskFilter: string
+  gpsFilter?: GisDeskGpsFilter
   selectedPopupProjectId: string
 }
 
@@ -112,7 +126,7 @@ type ProjectUpdateRecord = {
 }
 
 type CoordinateSource = 'project' | 'update' | 'none'
-type MapLayer = 'street' | 'satellite'
+type MapLayer = GisDeskLayer
 
 type MapProject = ProjectRecord & {
   displayLatitude: number | null
@@ -747,8 +761,19 @@ export default function ProjectMap() {
   const [focusSignal, setFocusSignal] = useState(0)
   const [isMapFullscreen, setIsMapFullscreen] = useState(Boolean(rememberedView.isMapFullscreen))
   const [mapLayer, setMapLayer] = useState<MapLayer>(
-    rememberedView.mapLayer === 'satellite' ? 'satellite' : 'street',
+    rememberedView.mapLayer === 'satellite' || rememberedView.mapLayer === 'terrain'
+      ? rememberedView.mapLayer : 'street',
   )
+  const [gpsFilter, setGpsFilter] = useState<GisDeskGpsFilter>(rememberedView.gpsFilter || 'all')
+  const [showInspectionLayer, setShowInspectionLayer] = useState(false)
+  const [showClusters, setShowClusters] = useState(true)
+  const [desktopPanelWidth, setDesktopPanelWidth] = useState(() => {
+    const saved = Number(readPageView<number>('map:desktop-panel-width', 330))
+    return Number.isFinite(saved) ? Math.max(290, Math.min(520, saved)) : 330
+  })
+  const [mapFocusToken, setMapFocusToken] = useState(0)
+  const desktopMarkerRefs = useRef<Map<string, L.Marker>>(new Map())
+  const desktopClusterRef = useRef<any>(null)
   const [selectedPopupProjectId, setSelectedPopupProjectId] = useState(
     rememberedView.selectedPopupProjectId || '',
   )
@@ -777,6 +802,7 @@ export default function ProjectMap() {
       programFilters,
       statusFilter,
       riskFilter,
+      gpsFilter,
       selectedPopupProjectId,
     })
   }, [
@@ -790,6 +816,7 @@ export default function ProjectMap() {
     programFilters,
     statusFilter,
     riskFilter,
+    gpsFilter,
     selectedPopupProjectId,
   ])
 
@@ -905,6 +932,11 @@ export default function ProjectMap() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  useEffect(() => {
+    if (!isDesktopViewport) return
+    writePageView<number>('map:desktop-panel-width', desktopPanelWidth)
+  }, [desktopPanelWidth, isDesktopViewport])
+
   const projects = useMemo(() => {
     const mappedProjects = sharedProjects.map((project) =>
       buildMapProject(project, updateMap.get(project.id) || []),
@@ -912,6 +944,21 @@ export default function ProjectMap() {
 
     return filterProjectsByAor(mappedProjects, auth)
   }, [auth, sharedProjects, updateMap])
+
+  const gpsReviews = useMemo(() => new Map<string, GisGpsReview>(
+    projects.map(project => [project.id, reviewGisGps(project, updateMap.get(project.id) || [])]),
+  ), [projects, updateMap])
+
+  function matchesDesktopGpsFilter(project: MapProject): boolean {
+    if (!isDesktopViewport || gpsFilter === 'all') return true
+    const review = gpsReviews.get(project.id)
+    if (gpsFilter === 'mapped') return project.displayLatitude !== null && project.displayLongitude !== null
+    if (gpsFilter === 'missing') return !review?.projectCoords && !review?.inspectionCoords
+    if (gpsFilter === 'review') return Boolean(review?.needsReview)
+    if (gpsFilter === 'inspection') return Boolean(review?.inspectionCoords)
+    if (gpsFilter === 'registry') return Boolean(review?.projectCoords)
+    return true
+  }
 
   function clearFilters() {
     setSearchTerm('')
@@ -921,6 +968,7 @@ export default function ProjectMap() {
     setProgramFilters([])
     setStatusFilter('All')
     setRiskFilter('All')
+    if (isDesktopViewport) setGpsFilter('all')
   }
 
   const filterOptions = useMemo(() => {
@@ -1026,6 +1074,7 @@ export default function ProjectMap() {
         statusFilter === 'All' || normalizeText(project.status) === statusFilter
       const matchesRisk =
         riskFilter === 'All' || getComputedRiskLevel(project) === riskFilter
+      const matchesGps = matchesDesktopGpsFilter(project)
 
       return (
         matchesSearch &&
@@ -1034,7 +1083,8 @@ export default function ProjectMap() {
         matchesFundingYear &&
         matchesProgram &&
         matchesStatus &&
-        matchesRisk
+        matchesRisk &&
+        matchesGps
       )
     })
   }, [
@@ -1048,6 +1098,9 @@ export default function ProjectMap() {
     programFilters,
     statusFilter,
     riskFilter,
+    gpsFilter,
+    gpsReviews,
+    isDesktopViewport,
   ])
 
   const displayedProjects = useMemo(() => {
@@ -1070,7 +1123,8 @@ export default function ProjectMap() {
     fundingYearFilters.length > 0 ||
     programFilters.length > 0 ||
     statusFilter !== 'All' ||
-    riskFilter !== 'All')
+    riskFilter !== 'All' ||
+    (isDesktopViewport && gpsFilter !== 'all'))
 
   const activeMapFilterCount = [
     searchTerm.trim(),
@@ -1080,6 +1134,7 @@ export default function ProjectMap() {
     programFilters.length ? 'programs' : '',
     statusFilter !== 'All' ? statusFilter : '',
     riskFilter !== 'All' ? riskFilter : '',
+    isDesktopViewport && gpsFilter !== 'all' ? gpsFilter : '',
   ].filter(Boolean).length
 
   const mapFabs = (
