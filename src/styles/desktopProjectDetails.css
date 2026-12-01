@@ -197,3 +197,25 @@
   .pdd-btn-destructive { color: #fff; background: #a02033; border: 1px solid #a02033; }
   .pdd-btn-destructive:hover { background: #7f1a2a; }
 }
+
+
+/* Responsive desktop width: no mobile styles are changed. */
+@media (min-width: 1024px) {
+  .app-shell.app-project-details-route .app-main,
+  .app-shell.app-project-details-route.app-scrolled .app-main {
+    width: 100% !important;
+    max-width: none !important;
+    padding-left: clamp(12px, 1.4vw, 26px) !important;
+    padding-right: clamp(12px, 1.4vw, 26px) !important;
+  }
+
+  .app-shell.app-project-details-route .pdd-workspace {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: clamp(10px, 0.85vw, 18px);
+    padding-right: clamp(10px, 0.85vw, 18px);
+  }
+}
