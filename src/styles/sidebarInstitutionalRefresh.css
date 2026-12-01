@@ -388,3 +388,70 @@
     outline-offset: 2px !important;
   }
 }
+
+
+/* PMS10 desktop sidebar selected tab: clear flat indicator without a bubble.
+ * Preserve regular-weight navigation text and the existing mobile layout.
+ */
+@media (min-width: 1024px) {
+  html body #root .app-desktop-sidebar .app-sidebar-link {
+    transition: background-color 220ms ease, color 220ms ease !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-link.active {
+    position: relative !important;
+    border: 0 !important;
+    border-radius: 4px !important;
+    background: linear-gradient(90deg,
+      rgba(80, 142, 209, .29) 0%,
+      rgba(67, 129, 193, .17) 66%,
+      rgba(67, 129, 193, .055) 100%) !important;
+    box-shadow: inset 0 1px 0 rgba(208, 232, 255, .10) !important;
+    color: #fff !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-link.active::before {
+    content: "" !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 8px !important;
+    bottom: 8px !important;
+    width: 3px !important;
+    border-radius: 2px !important;
+    background: #f2b54e !important;
+    box-shadow: 0 0 11px rgba(242, 181, 78, .20) !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-link.active .app-sidebar-link-label {
+    color: #fff !important;
+    font-weight: 500 !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-link.active .app-sidebar-link-icon,
+  html body #root .app-desktop-sidebar .app-sidebar-link.active .app-sidebar-link-icon svg {
+    color: #f6c46f !important;
+    opacity: 1 !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-link.active:hover {
+    background: linear-gradient(90deg,
+      rgba(86, 151, 218, .35),
+      rgba(68, 129, 197, .10)) !important;
+  }
+
+  html body #root .app-desktop-sidebar.is-collapsed .app-sidebar-link.active {
+    border-radius: 4px !important;
+  }
+
+  html body #root .app-desktop-sidebar.is-collapsed .app-sidebar-link.active::before {
+    left: 0 !important;
+    top: 8px !important;
+    bottom: 8px !important;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  html body #root .app-desktop-sidebar .app-sidebar-link {
+    transition: none !important;
+  }
+}
