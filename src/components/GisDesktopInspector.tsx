@@ -115,13 +115,41 @@ export function GisDesktopSidebar({
 }) {
   const [tab, setTab] = useState<'projects' | 'gps' | 'alerts'>('projects')
   const [reviewExpanded, setReviewExpanded] = useState('')
+  const [reviewCategory, setReviewCategory] = useState<'all' | 'invalid' | 'discrepancy' | 'registry-missing' | 'missing'>('all')
+  const [reviewSearch, setReviewSearch] = useState('')
+  const [visibleCount, setVisibleCount] = useState(60)
   const selectedRef = useRef<HTMLDivElement | null>(null)
-  const review = rows.filter(row => row.gps.needsReview)
+  const reviewPriority = (code: GisGpsReview['code']) => {
+    if (code === 'invalid' || code === 'field-invalid') return 0
+    if (code === 'discrepancy') return 1
+    if (code === 'registry-missing') return 2
+    return 3
+  }
+  const review = rows
+    .filter(row => row.gps.needsReview)
+    .sort((a, b) => reviewPriority(a.gps.code) - reviewPriority(b.gps.code) || a.area.localeCompare(b.area) || a.title.localeCompare(b.title))
+  const reviewCounts = {
+    invalid: review.filter(row => row.gps.code === 'invalid' || row.gps.code === 'field-invalid').length,
+    discrepancy: review.filter(row => row.gps.code === 'discrepancy').length,
+    registryMissing: review.filter(row => row.gps.code === 'registry-missing').length,
+    missing: review.filter(row => row.gps.code === 'missing').length,
+  }
   const alerts = rows.filter(row => row.alerts.length)
-  const records = tab === 'gps' ? review : tab === 'alerts' ? alerts : rows.filter(row => row.latitude !== null && row.longitude !== null)
+  const reviewByCategory = review.filter(row => reviewCategory === 'all' ||
+    (reviewCategory === 'invalid' ? row.gps.code === 'invalid' || row.gps.code === 'field-invalid'
+      : row.gps.code === reviewCategory))
+  const textQuery = reviewSearch.trim().toLowerCase()
+  const matchedRecords = tab === 'gps'
+    ? reviewByCategory.filter(row => !textQuery || [row.title, row.code, row.lgu, row.area, row.barangay].some(value => value.toLowerCase().includes(textQuery)))
+    : tab === 'alerts' ? alerts : rows.filter(row => row.latitude !== null && row.longitude !== null)
+  const records = matchedRecords.slice(0, visibleCount)
 
   useEffect(() => {
-    if (tab === 'projects') selectedRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    setVisibleCount(60)
+  }, [tab, reviewCategory, reviewSearch])
+
+  useEffect(() => {
+    if (tab === 'projects' && selectedId) selectedRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [selectedId, tab])
 
   return <div className="pm-gis-extended-side">
@@ -142,6 +170,29 @@ export function GisDesktopSidebar({
           ? 'Monitoring concerns are evidence-based and do not change project risk levels.'
           : 'Select a project to locate it on the map.'}
     </div>
+    {tab === 'gps' && <div className="pm-gis-review-controls">
+      <div className="pm-gis-review-summary" aria-label="GPS review breakdown">
+        <strong>{reviewCounts.invalid + reviewCounts.discrepancy}</strong> invalid / conflicting
+        <span>·</span>
+        <strong>{reviewCounts.registryMissing + reviewCounts.missing}</strong> missing registry / GPS
+      </div>
+      <div className="pm-gis-review-inputs">
+        <label className="pm-gis-review-category-label">
+          <span>Issue type</span>
+          <select value={reviewCategory} onChange={e => setReviewCategory(e.target.value as typeof reviewCategory)}>
+            <option value="all">All GPS issues ({review.length})</option>
+            <option value="invalid">Invalid coordinates ({reviewCounts.invalid})</option>
+            <option value="discrepancy">Conflicting positions ({reviewCounts.discrepancy})</option>
+            <option value="registry-missing">Registry missing ({reviewCounts.registryMissing})</option>
+            <option value="missing">No valid GPS ({reviewCounts.missing})</option>
+          </select>
+        </label>
+        <label className="pm-gis-review-search-label">
+          <span>Find project</span>
+          <input type="search" value={reviewSearch} onChange={e => setReviewSearch(e.target.value)} placeholder="Title, code, LGU…" />
+        </label>
+      </div>
+    </div>}
     <div className="pm-gis-side-scroll" role="list" aria-label={tab === 'projects' ? 'Mapped projects' : tab === 'gps' ? 'GPS issues' : 'Projects needing attention'}>
       {records.length === 0 && <div className="pm-gis-side-empty">No projects in this view.</div>}
       {records.map(row => <div key={row.id} ref={row.id === selectedId ? selectedRef : undefined} className={`pm-gis-side-row ${row.id === selectedId ? 'selected' : ''}`} role="listitem">
@@ -175,8 +226,12 @@ export function GisDesktopSidebar({
         </div>
       </div>)}
     </div>
+    {matchedRecords.length > visibleCount && <button className="pm-gis-review-more" type="button" onClick={() => setVisibleCount(count => count + 60)}>
+      Show more ({(matchedRecords.length - visibleCount).toLocaleString('en-PH')} remaining)
+    </button>}
     <div className="pm-gis-side-footer">
-      {gpsOnly ? 'GPS availability filter applied · ' : ''}{records.length} records
+      {gpsOnly ? 'GPS availability filter applied · ' : ''}
+      {Math.min(matchedRecords.length, visibleCount).toLocaleString('en-PH')} of {matchedRecords.length.toLocaleString('en-PH')} records
     </div>
   </div>
 }
