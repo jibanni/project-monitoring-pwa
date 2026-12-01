@@ -1,5 +1,5 @@
 import { baseFundingProgram, normalizeFundingProgramName, UA_PROGRAM_SUFFIX } from '../utils/program'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { getPmsProjectStatus, getPmsRiskLevel } from '../utils/projectStatus'
@@ -776,6 +776,7 @@ export default function ExecutiveDashboard({
   const [animationNonce, setAnimationNonce] = useState(0)
   const [areaAnimationNonce, setAreaAnimationNonce] = useState(0)
   const swipeStartX = useRef<number | null>(null)
+  const areaWheelLastMoveRef = useRef(0)
   const programTrackRef = useRef<HTMLDivElement | null>(null)
   const programButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   const fundingYearMenuRef = useRef<HTMLDivElement | null>(null)
@@ -1138,6 +1139,17 @@ export default function ExecutiveDashboard({
     })
   }, [provinceOptions, currentAreaIndex])
 
+  // Keep the desktop area buttons mounted as their relative positions change.
+  // Stable DOM identity lets CSS interpolate movement instead of replaying
+  // the old enter animation on a newly mounted wheel each time.
+  const desktopAreaWheelItems = useMemo(() => provinceOptions.map((area, index) => {
+    let offset = index - currentAreaIndex
+    const halfLength = provinceOptions.length / 2
+    if (offset > halfLength) offset -= provinceOptions.length
+    if (offset < -halfLength) offset += provinceOptions.length
+    return { area, index, offset, visualOffset: Math.max(-3, Math.min(3, offset)) }
+  }), [provinceOptions, currentAreaIndex])
+
   const goToAreaIndex = (nextIndex: number) => {
     if (!provinceOptions.length) return
     const bounded = (nextIndex + provinceOptions.length) % provinceOptions.length
@@ -1252,8 +1264,49 @@ export default function ExecutiveDashboard({
 
           <div className="exec23-area-selector" aria-label="Area selector">
             <div
+              className="exec23-area-wheel exec27-area-wheel"
+              role="group"
+              aria-label="Select reporting area. Click a neighboring area, use arrow keys, or scroll to navigate."
+              onWheel={(event) => {
+                const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
+                if (Math.abs(delta) < 16) return
+                const now = Date.now()
+                if (now - areaWheelLastMoveRef.current < 680) return
+                areaWheelLastMoveRef.current = now
+                if (delta > 0) goNextArea()
+                else goPreviousArea()
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                event.preventDefault()
+                event.stopPropagation()
+                if (event.key === 'ArrowLeft') goPreviousArea()
+                else goNextArea()
+              }}
+            >
+              {desktopAreaWheelItems.map((item) => {
+                const visible = Math.abs(item.offset) <= 2
+                return (
+                  <button
+                    key={item.area}
+                    type="button"
+                    className={`exec23-area-item exec27-area-item offset-${item.visualOffset} ${item.offset === 0 ? 'active' : ''} ${visible ? '' : 'exec27-outside'}`}
+                    onClick={() => item.offset !== 0 && goToAreaIndex(item.index)}
+                    style={{ '--exec27-current-offset': item.offset } as CSSProperties}
+                    aria-current={item.offset === 0 ? 'true' : undefined}
+                    aria-hidden={!visible}
+                    tabIndex={visible ? 0 : -1}
+                    aria-label={item.offset === 0 ? `${item.area}, selected reporting area` : `Show ${item.area}`}
+                    title={item.area}
+                  >
+                    {areaCarouselLabel(item.area)}
+                  </button>
+                )
+              })}
+            </div>
+            <div
               key={`area-wheel-${selectedProvince}-${areaAnimationNonce}`}
-              className={`exec23-area-wheel exec23-area-wheel-${areaRotationDirection}`}
+              className={`exec23-area-wheel exec27-mobile-wheel exec23-area-wheel-${areaRotationDirection}`}
             >
               {areaCarouselItems.map((item) => (
                 <button
