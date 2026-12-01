@@ -592,3 +592,199 @@
     align-self: center !important;
   }
 }
+
+
+/* PMS10 V25.6 – smooth, high-contrast reporting-area selector.
+ * The original wheel remains unchanged for every mobile viewport.
+ * Desktop uses stable buttons and transitions between actual positions.
+ */
+.exec27-area-wheel {
+  display: none !important;
+}
+
+@media (min-width: 1024px) {
+  .exec13-shell .exec27-mobile-wheel {
+    display: none !important;
+  }
+
+  .exec13-shell .exec23-area-selector .exec27-area-wheel {
+    --exec27-step: clamp(88px, 8.9vw, 158px);
+    display: block !important;
+    position: relative !important;
+    isolation: isolate;
+    box-sizing: border-box;
+    width: min(100%, 820px) !important;
+    min-height: 48px !important;
+    height: 48px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    overflow: visible !important;
+    perspective: 850px;
+    transform: none !important;
+    animation: none !important;
+    filter: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  .exec13-shell .exec27-area-wheel::before,
+  .exec13-shell .exec27-area-wheel::after {
+    display: none !important;
+  }
+
+  .exec13-shell .exec27-area-wheel .exec27-area-item {
+    --exec27-distance: 0px;
+    --exec27-opacity: 0;
+    --exec27-scale: .75;
+    --exec27-tilt: 0deg;
+    --exec27-color: #7e91a6;
+    display: inline-flex !important;
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: clamp(110px, 9.5vw, 167px) !important;
+    min-width: 0 !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    margin: 0 !important;
+    padding: 5px 4px !important;
+    border: none !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: clamp(13px, .95vw, 17px) !important;
+    font-weight: 710 !important;
+    letter-spacing: -.013em !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+    opacity: var(--exec27-opacity) !important;
+    color: var(--exec27-color) !important;
+    filter: none !important;
+    transform-origin: center center !important;
+    transform:
+      translate(calc(-50% + var(--exec27-distance)), -50%)
+      scale(var(--exec27-scale))
+      rotateY(var(--exec27-tilt)) !important;
+    transition:
+      transform 660ms cubic-bezier(.22, 1, .36, 1),
+      opacity 510ms ease,
+      color 350ms ease,
+      background-color 350ms ease,
+      text-shadow 350ms ease !important;
+    animation: none !important;
+    will-change: transform, opacity;
+    cursor: pointer;
+  }
+
+  .exec13-shell .exec27-area-wheel .exec27-area-item.offset--3 {
+    --exec27-distance: calc(0px - var(--exec27-step) - var(--exec27-step) - var(--exec27-step));
+    --exec27-scale: .73;
+    --exec27-tilt: 24deg;
+    --exec27-opacity: 0;
+  }
+  .exec13-shell .exec27-area-wheel .exec27-area-item.offset--2 {
+    --exec27-distance: calc(0px - var(--exec27-step) - var(--exec27-step));
+    --exec27-scale: .8;
+    --exec27-tilt: 18deg;
+    --exec27-opacity: .58;
+    --exec27-color: #8b9aab;
+  }
+  .exec13-shell .exec27-area-wheel .exec27-area-item.offset--1 {
+    --exec27-distance: calc(0px - var(--exec27-step));
+    --exec27-scale: .93;
+    --exec27-tilt: 9deg;
+    --exec27-opacity: .87;
+    --exec27-color: #4c617b;
+  }
+  .exec13-shell .exec27-area-wheel .exec27-area-item.offset-0 {
+    --exec27-distance: 0px;
+    --exec27-scale: 1.12;
+    --exec27-tilt: 0deg;
+    --exec27-opacity: 1;
+    --exec27-color: #08396e;
+  }
+  .exec13-shell .exec27-area-wheel .exec27-area-item.offset-1 {
+    --exec27-distance: var(--exec27-step);
+    --exec27-scale: .93;
+    --exec27-tilt: -9deg;
+    --exec27-opacity: .87;
+    --exec27-color: #4c617b;
+  }
+  .exec13-shell .exec27-area-wheel .exec27-area-item.offset-2 {
+    --exec27-distance: calc(var(--exec27-step) + var(--exec27-step));
+    --exec27-scale: .8;
+    --exec27-tilt: -18deg;
+    --exec27-opacity: .58;
+    --exec27-color: #8b9aab;
+  }
+  .exec13-shell .exec27-area-wheel .exec27-area-item.offset-3 {
+    --exec27-distance: calc(var(--exec27-step) + var(--exec27-step) + var(--exec27-step));
+    --exec27-scale: .73;
+    --exec27-tilt: -24deg;
+    --exec27-opacity: 0;
+  }
+
+  .exec13-shell .exec27-area-wheel .exec27-outside {
+    pointer-events: none !important;
+  }
+
+  .exec13-shell .exec27-area-wheel .exec27-area-item.active {
+    z-index: 5 !important;
+    font-size: clamp(25px, 1.95vw, 34px) !important;
+    font-weight: 900 !important;
+    letter-spacing: -.032em !important;
+    background: radial-gradient(ellipse, rgba(28, 86, 151, .07) 0%, rgba(28, 86, 151, 0) 75%) !important;
+    text-shadow: 0 2px 13px rgba(19, 75, 139, .15) !important;
+  }
+
+  .exec13-shell .exec27-area-wheel .exec27-area-item.active::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 21%;
+    right: 21%;
+    height: 3px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, transparent, #dfa53f 20%, #dfa53f 80%, transparent);
+    box-shadow: 0 3px 7px rgba(182, 127, 32, .13);
+  }
+
+  .exec13-shell .exec27-area-wheel .exec27-area-item:not(.active):not(.exec27-outside):hover {
+    --exec27-opacity: 1;
+    --exec27-color: #0b437a;
+    background: rgba(31, 91, 157, .07) !important;
+    box-shadow: none !important;
+  }
+
+  .exec13-shell .exec27-area-wheel .exec27-area-item:focus-visible {
+    outline: 2px solid #d99e36 !important;
+    outline-offset: 2px !important;
+  }
+}
+
+/* Avoid crowding the brand and the source switch on narrower desktops. */
+@media (min-width: 1024px) and (max-width: 1210px) {
+  .exec13-shell .exec23-area-selector .exec27-area-wheel {
+    --exec27-step: clamp(77px, 7.5vw, 92px);
+  }
+
+  .exec13-shell .exec27-area-wheel .exec27-area-item.offset--2,
+  .exec13-shell .exec27-area-wheel .exec27-area-item.offset-2 {
+    --exec27-opacity: .35;
+  }
+
+  .exec13-shell .exec27-area-wheel .exec27-area-item.active {
+    font-size: 25px !important;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .exec13-shell .exec27-area-wheel .exec27-area-item {
+    animation: none !important;
+    transition: none !important;
+  }
+}
