@@ -43,6 +43,7 @@ import ExecutiveDashboard from '../components/ExecutiveDashboard'
 import StartupSplash from '../components/StartupSplash'
 import ProvinceStatusChart from '../components/ProvinceStatusChart'
 import '../styles/executiveDashboard.css'
+import '../styles/dashboardStatusDesktopRow.css'
 
 type ProjectRecord = SharedProjectRow & AorProjectLike & Record<string, any>
 
@@ -1914,7 +1915,7 @@ export default function Dashboard() {
             </div>
 
             {isDesktopViewport ? (
-              <>
+              <div className="dashboard-status-desktop-content">
                 <div
                   className="dashboard-chart-area dashboard-status-pie-area"
                   aria-label="Portfolio status pie chart"
@@ -1994,7 +1995,7 @@ export default function Dashboard() {
                     </button>
                   ))}
                 </div>
-              </>
+              </div>
             ) : (
               <>
                 <div className="dashboard-chart-area">
