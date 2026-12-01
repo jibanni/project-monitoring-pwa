@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { GisAlert, GisGpsReview } from '../utils/gisDesktopAnalysis'
-import { csvGisValue } from '../utils/gisDesktopAnalysis'
 
 export type GisDeskLayer = 'street' | 'satellite' | 'terrain'
 export type GisDeskGpsFilter = 'all' | 'mapped' | 'missing' | 'review' | 'inspection' | 'registry'
@@ -36,7 +35,6 @@ export function GisDesktopToolbar({
   showClusters,
   onClusters,
   onPrint,
-  onCsv,
   displayed,
   reviewed,
   alerted,
@@ -50,41 +48,53 @@ export function GisDesktopToolbar({
   showClusters: boolean
   onClusters: (value: boolean) => void
   onPrint: () => void
-  onCsv: () => void
   displayed: number
   reviewed: number
   alerted: number
 }) {
-  return <div className="pm-gis-desktop-tools" aria-label="GIS desktop tools">
-    <span className="pm-gis-tools-title">GIS TOOLS</span>
-    <label>Basemap
-      <select value={mapLayer} onChange={event => onLayer(event.target.value as GisDeskLayer)}>
-        <option value="satellite">Satellite</option>
-        <option value="street">Street</option>
-        <option value="terrain">Topographic</option>
-      </select>
-    </label>
-    <label>GPS
-      <select value={gpsFilter} onChange={event => onGpsFilter(event.target.value as GisDeskGpsFilter)}>
-        <option value="all">All GPS records</option>
-        <option value="mapped">Mapped projects</option>
-        <option value="missing">Missing / invalid</option>
-        <option value="review">Needs GPS review</option>
-        <option value="inspection">Inspection GPS available</option>
-        <option value="registry">Registry GPS available</option>
-      </select>
-    </label>
-    <label className="pm-gis-tools-check">
-      <input type="checkbox" checked={showInspectionMarkers} onChange={e => onInspectionMarkers(e.target.checked)}/>
-      Field GPS
-    </label>
-    <label className="pm-gis-tools-check">
-      <input type="checkbox" checked={showClusters} onChange={e => onClusters(e.target.checked)}/>
-      Cluster
-    </label>
-    <span className="pm-gis-tools-counts">{displayed} mapped · {reviewed} GPS review · {alerted} alerts</span>
-    <button type="button" onClick={onCsv}>Export CSV</button>
-    <button type="button" onClick={onPrint}>Print / PDF</button>
+  return <div className="pm-gis-desktop-tools" aria-label="GIS map controls">
+    <div className="pm-gis-tools-start">
+      <span className="pm-gis-tools-title">MAP DISPLAY</span>
+      <label className="pm-gis-tools-field">
+        <span>Basemap</span>
+        <select aria-label="GIS basemap" value={mapLayer} onChange={event => onLayer(event.target.value as GisDeskLayer)}>
+          <option value="satellite">Satellite</option>
+          <option value="street">Street</option>
+          <option value="terrain">Topographic</option>
+        </select>
+      </label>
+      <label className="pm-gis-tools-field pm-gis-tools-gps-field">
+        <span>GPS records</span>
+        <select aria-label="Filter GIS by GPS availability" value={gpsFilter} onChange={event => onGpsFilter(event.target.value as GisDeskGpsFilter)}>
+          <option value="all">All GPS records</option>
+          <option value="mapped">Mapped projects</option>
+          <option value="missing">Missing / invalid</option>
+          <option value="review">Needs GPS review</option>
+          <option value="inspection">Inspection GPS available</option>
+          <option value="registry">Registry GPS available</option>
+        </select>
+      </label>
+      <div className="pm-gis-tools-switches">
+        <label className="pm-gis-tools-check" title="Display field inspection GPS independently of project registry coordinates">
+          <input type="checkbox" checked={showInspectionMarkers} onChange={e => onInspectionMarkers(e.target.checked)}/>
+          Field GPS
+        </label>
+        <label className="pm-gis-tools-check" title="Group nearby project markers at lower zoom levels">
+          <input type="checkbox" checked={showClusters} onChange={e => onClusters(e.target.checked)}/>
+          Cluster
+        </label>
+      </div>
+    </div>
+    <div className="pm-gis-tools-end">
+      <div className="pm-gis-tools-counts" aria-label="GIS totals in selected filters">
+        <span><strong>{displayed.toLocaleString('en-PH')}</strong> mapped</span>
+        <span><strong>{reviewed.toLocaleString('en-PH')}</strong> GPS review</span>
+        <span><strong>{alerted.toLocaleString('en-PH')}</strong> alerts</span>
+      </div>
+      <button type="button" className="pm-gis-print-action" onClick={onPrint} title="Print the GIS monitoring report or save as PDF">
+        Print / PDF
+      </button>
+    </div>
   </div>
 }
 
@@ -171,25 +181,6 @@ export function GisDesktopSidebar({
   </div>
 }
 
-export function exportGisCsv(rows: GisDesktopRow[]) {
-  const header = ['Project Code','Title','Province/HUC','LGU','Barangay','FY','Program','Status','Risk','Latitude','Longitude','Coordinate Source','GPS Review','GPS Review Details','Monitoring Alerts']
-  const data = rows.map(row => [
-    row.code, row.title, row.area, row.lgu, row.barangay, row.year, row.program,
-    row.status, row.risk, row.latitude ?? '', row.longitude ?? '', row.locationSource,
-    row.gps.label, row.gps.detail, row.alerts.map(alert => alert.label + ': ' + alert.detail).join('; '),
-  ])
-  const csv = [header, ...data].map(row => row.map(csvGisValue).join(',')).join('\r\n')
-  const blob = new Blob(['\ufeff',csv], {type:'text/csv;charset=utf-8'})
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `PMS10_GIS_Monitoring_${new Date().toISOString().slice(0,10)}.csv`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 800)
-}
-
 export function GisPrintableReport({
   rows,
   displayed,
@@ -229,7 +220,7 @@ export function GisPrintableReport({
           <td>{row.gps.label}{row.alerts.length ? ' · '+row.alerts.map(a=>a.label).join(', ') : ''}</td>
         </tr>)}</tbody>
       </table>
-      {rows.length > 60 && <p>The complete filtered register is available through Export CSV.</p>}
+      {rows.length > 60 && <p>For a focused report, narrow the GIS filters and print again. Only the first 60 records are included in a printout.</p>}
     </div>
   </div>
 }
