@@ -657,6 +657,23 @@ function desktopClusterIcon(group: { getChildCount: () => number }) {
   })
 }
 
+function GisMapPrintResize() {
+  const map = useMap()
+  useEffect(() => {
+    const resize = () => {
+      map.invalidateSize({ pan: false })
+      window.setTimeout(() => map.invalidateSize({ pan: false }), 100)
+    }
+    window.addEventListener('beforeprint', resize)
+    window.addEventListener('afterprint', resize)
+    return () => {
+      window.removeEventListener('beforeprint', resize)
+      window.removeEventListener('afterprint', resize)
+    }
+  }, [map])
+  return null
+}
+
 function MapResizeWatcher({ trigger }: { trigger: unknown }) {
   const map = useMap()
 
@@ -986,8 +1003,10 @@ export default function ProjectMap() {
   }, [auth, sharedProjects, updateMap])
 
   const gpsReviews = useMemo(() => new Map<string, GisGpsReview>(
-    projects.map(project => [project.id, reviewGisGps(project, updateMap.get(project.id) || [])]),
-  ), [projects, updateMap])
+    isDesktopViewport
+      ? projects.map(project => [project.id, reviewGisGps(project, updateMap.get(project.id) || [])])
+      : [],
+  ), [isDesktopViewport, projects, updateMap])
 
   function matchesDesktopGpsFilter(project: MapProject): boolean {
     if (!isDesktopViewport || gpsFilter === 'all') return true
@@ -1155,7 +1174,7 @@ export default function ProjectMap() {
     )
   }, [filteredProjects])
 
-  const desktopRows = useMemo<GisDesktopRow[]>(() => filteredProjects.map(project => {
+  const desktopRows = useMemo<GisDesktopRow[]>(() => isDesktopViewport ? filteredProjects.map(project => {
     const gps = gpsReviews.get(project.id) || reviewGisGps(project, updateMap.get(project.id) || [])
     return {
       id: project.id,
@@ -1176,7 +1195,7 @@ export default function ProjectMap() {
       gps,
       alerts: getGisMonitoringAlerts(project),
     }
-  }), [filteredProjects, gpsReviews, updateMap, auth])
+  }) : [], [filteredProjects, gpsReviews, updateMap, auth, isDesktopViewport])
 
   const desktopGpsReviewCount = desktopRows.filter(project => project.gps.needsReview).length
   const desktopAlertCount = desktopRows.filter(project => project.alerts.length > 0).length
@@ -1681,6 +1700,7 @@ export default function ProjectMap() {
                   />
 
                   <PersistMapViewport remembered={rememberedViewport} />
+                  {isDesktopViewport && <GisMapPrintResize />}
 
                   <FitMapToMarkers
                     projects={displayedProjects}
