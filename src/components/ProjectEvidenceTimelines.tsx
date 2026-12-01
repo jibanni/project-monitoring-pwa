@@ -20,7 +20,14 @@ type ContractValues = Record<string, unknown>
 
 function timestamp(value: unknown): number | null {
   if (typeof value !== 'string' || !value.trim()) return null
-  const date = Date.parse(value)
+  // Match existing PMS10 date handling: Postgres upload timestamps may be
+  // timezone-naive UTC; date-only milestones represent Philippine local dates.
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? `${value}T00:00:00+08:00`
+    : /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value)
+      ? `${value.replace(' ', 'T')}Z`
+      : value
+  const date = Date.parse(normalized)
   return Number.isFinite(date) ? date : null
 }
 
