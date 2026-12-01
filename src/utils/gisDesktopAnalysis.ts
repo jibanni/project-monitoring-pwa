@@ -16,7 +16,6 @@ export type GisReviewProject = {
   subay_source_risk_details_raw?: string | null
   slippage?: number | string | null
   updated_at?: string | null
-  [key: string]: unknown
 }
 export type GisInspectionGps = {
   id?: string
@@ -128,7 +127,7 @@ export function getGisMonitoringAlerts(project: GisReviewProject, now = Date.now
     detail: `Prevailing contract expiry: ${expiry.officialExpirationDate}`,
   })
 
-  const sourceValues = getHighRiskSlippageEvidence(project)
+  const sourceValues = getHighRiskSlippageEvidence(project as Record<string, any>)
   const worst = sourceValues.length
     ? Math.min(...sourceValues.map(x => x.value))
     : getProjectSlippageVariance(project)
