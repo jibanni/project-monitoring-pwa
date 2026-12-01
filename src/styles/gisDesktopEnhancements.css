@@ -310,3 +310,256 @@
   }
   .pm-gis-print-list tr {break-inside:avoid}
 }
+
+
+/* GIS workspace refinement: simple aligned controls, no additional bubbles.
+   Applies ONLY at desktop widths (>=1024px). */
+@media (min-width: 1024px) {
+  .pm-map-page.pm-gis-enhanced-desktop .pm-gis-desktop-tools {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 10px 16px !important;
+    min-height: 51px !important;
+    padding: 7px 12px 8px !important;
+    margin: 0 0 11px !important;
+    background: #f8fbff !important;
+    border: 0 !important;
+    border-bottom: 1px solid #d8e4ef !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-start,
+  .pm-gis-desktop-tools .pm-gis-tools-end,
+  .pm-gis-desktop-tools .pm-gis-tools-switches {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-start { gap: 9px 17px; }
+  .pm-gis-desktop-tools .pm-gis-tools-end {
+    margin-left: auto;
+    justify-content: flex-end;
+    gap: 8px 15px;
+  }
+  .pm-gis-desktop-tools .pm-gis-tools-title {
+    color: #9f6a13 !important;
+    font-size: 10px !important;
+    letter-spacing: .13em !important;
+    font-weight: 760 !important;
+    white-space: nowrap;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-field {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    color: #496580 !important;
+    font-weight: 600 !important;
+    white-space: nowrap;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-field > span {
+    font-size: 11px !important;
+    font-weight: 610 !important;
+    white-space: nowrap;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-field > select {
+    min-width: 105px !important;
+    max-width: 178px !important;
+    height: 33px !important;
+    min-height: 33px !important;
+    padding: 4px 18px 4px 6px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #bfcedd !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-color: transparent !important;
+    color: #194f82 !important;
+    font-size: 12px !important;
+    font-weight: 590 !important;
+    cursor: pointer;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-gps-field > select {
+    min-width: 166px !important;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-field > select:focus-visible,
+  .pm-gis-review-inputs select:focus-visible,
+  .pm-gis-review-inputs input:focus-visible {
+    outline: 2px solid #a5c9eb !important;
+    outline-offset: 1px !important;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-switches {
+    flex-wrap: nowrap;
+    gap: 14px;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-check {
+    display: inline-flex !important;
+    gap: 6px !important;
+    align-items: center !important;
+    color: #345775 !important;
+    font-size: 11px !important;
+    font-weight: 580 !important;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-check input {
+    width: 15px !important;
+    height: 15px !important;
+    accent-color: #1c629f;
+    margin: 0 !important;
+    cursor: pointer;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-counts {
+    display: inline-flex !important;
+    flex-wrap: nowrap;
+    gap: 0 !important;
+    align-items: center;
+    margin: 0 !important;
+    color: #56748d !important;
+    font-size: 10.5px !important;
+    white-space: nowrap;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-counts > span {
+    padding: 0 9px;
+    border-right: 1px solid #d3dfeb;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-counts > span:last-child {
+    border: 0;
+  }
+
+  .pm-gis-desktop-tools .pm-gis-tools-counts strong {
+    color: #1a507e;
+    font-weight: 740;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pm-gis-desktop-tools > .pm-gis-tools-end > .pm-gis-print-action {
+    border: 0 !important;
+    border-left: 1px solid #cddae6 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 5px 1px 5px 15px !important;
+    color: #15588d !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .pm-gis-desktop-tools > .pm-gis-tools-end > .pm-gis-print-action:hover {
+    color: #0d3b62 !important;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Next priority: triage and search GPS issues without scrolling 1,000+ rows. */
+  .pm-gis-extended-side .pm-gis-review-controls {
+    padding: 9px 10px 10px;
+    border-bottom: 1px solid #d9e4ee;
+    background: #fbfdff;
+    flex: 0 0 auto;
+  }
+
+  .pm-gis-review-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 3px 5px;
+    font-size: 10px;
+    line-height: 1.4;
+    color: #5d758c;
+    margin-bottom: 7px;
+  }
+
+  .pm-gis-review-summary strong {
+    color: #a84b31;
+    font-weight: 760;
+  }
+
+  .pm-gis-review-summary > span {
+    color: #a7b7c7;
+    padding: 0 2px;
+  }
+
+  .pm-gis-review-inputs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .pm-gis-review-inputs > label {
+    display: flex;
+    gap: 4px;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .pm-gis-review-inputs > label > span {
+    color: #668098;
+    font-size: 9.5px;
+    font-weight: 680;
+  }
+
+  .pm-gis-review-inputs select,
+  .pm-gis-review-inputs input {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 30px !important;
+    padding: 3px 7px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #bdcfdf !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #19466e !important;
+    box-shadow: none !important;
+    outline: none;
+    font-family: inherit;
+    font-size: 11px !important;
+  }
+
+  .pm-gis-review-inputs input::placeholder { color: #8ba0b3; }
+
+  .pm-gis-extended-side > .pm-gis-review-more {
+    flex: 0 0 auto;
+    min-height: 33px;
+    padding: 7px 12px;
+    background: #f6faff;
+    border: 0;
+    border-top: 1px solid #dce6ef;
+    border-radius: 0;
+    color: #1a5689;
+    font-weight: 680;
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .pm-gis-extended-side > .pm-gis-review-more:hover {
+    background: #eaf4ff;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1430px) {
+  .pm-map-page.pm-gis-enhanced-desktop .pm-gis-desktop-tools {
+    align-items: flex-start !important;
+  }
+  .pm-gis-desktop-tools .pm-gis-tools-end {
+    flex: 1 1 auto;
+  }
+  .pm-gis-desktop-tools .pm-gis-tools-counts > span {
+    padding: 0 6px;
+  }
+}
