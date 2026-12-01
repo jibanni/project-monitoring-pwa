@@ -7,7 +7,7 @@ import {
 } from '../utils/projectVariance'
 import { isProjectEligibleForAggregatePerformance } from '../utils/projectMetricEligibility'
 import '../styles/executiveDashboardExport.css'
-import ExecutiveDashboardGuidedDesktop from './ExecutiveDashboardGuidedDesktop'
+import '../styles/executiveDashboardOriginalPolish.css'
 
 type ProjectRecord = Record<string, any>
 
@@ -970,33 +970,6 @@ export default function ExecutiveDashboard({
       .filter((item) => item.value > 0)
   }, [scopedProjects])
 
-  const executiveAreaRows = useMemo(() => {
-    // Chart only. The data source and existing portfolio filters remain unchanged.
-    const grouped = new Map<string, { name: string; projects: number; completed: number }>()
-    scopedProjects.forEach((project) => {
-      const name = selectedProvince === 'Region X' ? projectProvince(project) : projectLgu(project)
-      const entry = grouped.get(name) ?? { name, projects: 0, completed: 0 }
-      entry.projects += 1
-      if (statusName(project) === 'Completed') entry.completed += 1
-      grouped.set(name, entry)
-    })
-    const rows = Array.from(grouped.values()).sort((a, b) =>
-      selectedProvince === 'Region X'
-        ? compareAreaNames(a.name, b.name)
-        : b.projects - a.projects || a.name.localeCompare(b.name),
-    )
-    if (rows.length <= 8) return rows
-    const rest = rows.slice(7)
-    return [
-      ...rows.slice(0, 7),
-      {
-        name: 'Other LGUs',
-        projects: rest.reduce((total, row) => total + row.projects, 0),
-        completed: rest.reduce((total, row) => total + row.completed, 0),
-      },
-    ]
-  }, [scopedProjects, selectedProvince])
-
   const highRiskProjects = useMemo(
     () => scopedProjects.filter((project) => getPmsRiskLevel(project) === 'High'),
     [scopedProjects],
@@ -1259,55 +1232,12 @@ export default function ExecutiveDashboard({
   return (
     <section className="exec13-shell" aria-label="PMS10 Executive Dashboard">
       <article className="exec13-board">
-        <ExecutiveDashboardGuidedDesktop
-          area={selectedProvince}
-          areaOptions={provinceOptions}
-          program={selectedProgram}
-          programOptions={programOptions.map((value) => ({ value, label: programDisplayLabel(value) }))}
-          yearOptions={fundingYearOptions}
-          selectedYears={selectedFundingYears}
-          dataSource={dataSource}
-          projects={scopedProjects.length}
-          costLabel={formatMoney(totalCost)}
-          completionRate={formatPercent(overallPhysical)}
-          completed={statusData.find((item) => item.name === 'Completed')?.value ?? 0}
-          financialRate={formatPercent(overallFinancial)}
-          highRisk={highRiskProjects.length}
-          statusRows={statusData}
-          attentionRows={attentionBreakdown}
-          areaRows={executiveAreaRows}
-          fundRows={nadaiYearAnalysis.yearRows.map((row) => ({
-            key: row.key,
-            label: row.label,
-            count: row.projects.length,
-            physical: row.physical,
-            financial: row.financial,
-          }))}
-          nadaiCount={nadaiProjects.length}
-          onArea={(value) => goToAreaIndex(provinceOptions.indexOf(value))}
-          onProgram={chooseProgram}
-          onYear={chooseFundingYear}
-          onReset={() => {
-            setSelectedProvince('Region X')
-            setSelectedProgram('All Programs')
-            setSelectedFundingYears([])
-          }}
-          onExport={() => void handleExportReport()}
-          onDetailed={onOpenDetailed}
-          onAttention={() => setShowAttentionReasons(true)}
-          onFundDetail={(key, metric) => {
-            const row = nadaiYearAnalysis.yearRows.find((item) => item.key === key)
-            if (row) setNadaiDrilldown({ bandLabel: row.label, metric, projects: row.projects })
-          }}
-          isExporting={isExportingReport}
-          exportError={reportExportError}
-        />
         <header className="exec13-topbar">
           <div className="exec13-brand">
             <img src="/dilg-logo.png" alt="DILG" />
             <div>
               <strong>Executive Dashboard</strong>
-              <span>As of {formatAsOfDate()}</span>
+              <span>Viewed {formatAsOfDate()}</span>
             <div className="exec-dashboard-export-action">
               <button
                 type="button"
