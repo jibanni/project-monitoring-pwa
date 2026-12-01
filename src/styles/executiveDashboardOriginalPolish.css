@@ -1,0 +1,170 @@
+/*
+ * PMS10 Executive Dashboard – original design, refined.
+ * Desktop-only styling. All existing status/risk calculations,
+ * interactive drilldowns and mobile layouts are unchanged.
+ */
+@media (min-width: 1024px) {
+  /* Readable but familiar program pills and KPI captions. */
+  .exec13-shell .exec19-program-track button {
+    font-size: clamp(12px, .82vw, 14px) !important;
+    font-weight: 720 !important;
+    line-height: 1.15 !important;
+  }
+
+  .exec13-shell .exec13-summary-card > span {
+    font-size: clamp(14px, .95vw, 16px) !important;
+    line-height: 1.15 !important;
+  }
+
+  .exec13-shell .exec13-summary-card small {
+    font-size: clamp(11px, .76vw, 13px) !important;
+    line-height: 1.28 !important;
+  }
+
+  /* Neighbouring areas remain visible as controls instead of faded decoration. */
+  .exec13-shell .exec23-area-item.offset--1,
+  .exec13-shell .exec23-area-item.offset-1 {
+    opacity: .8 !important;
+    filter: none !important;
+    color: #61748e !important;
+  }
+
+  .exec13-shell .exec23-area-item.offset--2,
+  .exec13-shell .exec23-area-item.offset-2 {
+    opacity: .52 !important;
+    filter: none !important;
+  }
+
+  .exec13-shell .exec23-area-item.active {
+    opacity: 1 !important;
+    color: #0b376c !important;
+  }
+
+  /* Cleaner legend typography for the original Project Status pie. */
+  .exec13-shell .exec25-status-legend-item,
+  .exec13-shell .exec25-status-legend-name {
+    font-weight: 650 !important;
+  }
+
+  .exec13-shell .exec25-status-legend-item strong {
+    font-weight: 780 !important;
+  }
+
+  .exec13-shell .exec13-status-panel .exec13-panel-heading h2 {
+    font-size: clamp(18px, 1.1vw, 21px) !important;
+  }
+
+  .exec13-shell :is(
+    .exec19-program-track button,
+    .exec23-area-item,
+    .exec13-summary-card.attention
+  ):focus-visible {
+    outline: 2px solid #d8a043 !important;
+    outline-offset: 2px !important;
+  }
+}
+
+/* Large desktop – make purposeful use of the existing single-chart space.
+   The familiar pie is retained, with the same legend moved alongside it. */
+@media (min-width: 1360px) and (min-height: 700px) {
+  .exec13-shell .exec13-main.exec22-status-only .exec13-status-panel {
+    padding-bottom: 10px !important;
+  }
+
+  .exec13-shell .exec13-main.exec22-status-only .exec25-status-chart {
+    display: grid !important;
+    grid-template-columns: minmax(280px, 1fr) minmax(280px, .72fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    align-items: center !important;
+    justify-items: stretch !important;
+    column-gap: clamp(18px, 3vw, 46px) !important;
+    padding: 8px clamp(22px, 3.4vw, 56px) 10px !important;
+  }
+
+  .exec13-shell .exec13-main.exec22-status-only .exec25-status-pie-wrap {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    align-items: center !important;
+    justify-items: center !important;
+  }
+
+  .exec13-shell .exec13-main.exec22-status-only .exec25-status-pie {
+    width: clamp(255px, min(27vw, 39vh), 365px) !important;
+    height: clamp(255px, min(27vw, 39vh), 365px) !important;
+    transform: none !important;
+  }
+
+  .exec13-shell .exec13-main.exec22-status-only .exec25-status-legend {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 350px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    align-self: center !important;
+    gap: clamp(8px, 1.25vh, 13px) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .exec13-shell .exec13-main.exec22-status-only .exec25-status-legend-item {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-height: 36px !important;
+    display: flex !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 8px 12px !important;
+    border: 1px solid #e4eaf0 !important;
+    border-radius: 9px !important;
+    background: #f8fafc !important;
+    color: #294664 !important;
+    font-size: clamp(12px, .81vw, 14px) !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+  }
+
+  .exec13-shell .exec13-main.exec22-status-only .exec25-status-legend-dot {
+    width: 10px !important;
+    height: 10px !important;
+    min-width: 10px !important;
+  }
+
+  .exec13-shell .exec13-main.exec22-status-only .exec25-status-legend-name {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    color: #294664 !important;
+    font-weight: 660 !important;
+  }
+
+  .exec13-shell .exec13-main.exec22-status-only .exec25-status-legend-item strong {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    color: #193c60 !important;
+    font-size: clamp(13px, .9vw, 15px) !important;
+    font-weight: 780 !important;
+  }
+}
+
+/* Compact laptop windows keep the original centered pie/legend relationship.
+   No layout overrides apply below 1024px. */
+@media (min-width: 1024px) and (max-height: 735px) {
+  .exec13-shell .exec25-status-legend-item {
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .exec13-shell .exec23-area-item {
+    animation: none !important;
+    transition: none !important;
+  }
+}
