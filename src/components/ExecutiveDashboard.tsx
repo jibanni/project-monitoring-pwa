@@ -3,10 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { getPmsProjectStatus, getPmsRiskLevel } from '../utils/projectStatus'
-import {
-  getContractExpirationInfo,
-  getProjectSlippageVariance,
-} from '../utils/projectVariance'
+import { getPmsHighRiskCauses, HIGH_RISK_CAUSE_META, type HighRiskCauseKey } from '../utils/highRiskReasons'
 import { isProjectEligibleForAggregatePerformance } from '../utils/projectMetricEligibility'
 import '../styles/executiveDashboardExport.css'
 import '../styles/executiveDashboardOriginalPolish.css'
@@ -41,12 +38,6 @@ function readExecutiveFilterMemory(): ExecutiveFilterMemory {
 }
 
 type RotationDirection = 'forward' | 'backward'
-
-type AttentionItem = {
-  key: string
-  label: string
-  projects: ProjectRecord[]
-}
 
 type AttentionBreakdownItem = {
   key: string
@@ -85,13 +76,6 @@ const STATUS_COLORS: Record<string, string> = {
   'Not Yet Started': '#64748b',
   'Suspended / Cancelled': '#dc2626',
   Terminated: '#991b1b',
-}
-
-const ATTENTION_COLORS: Record<string, string> = {
-  expired: '#dc2626',
-  criticalStatus: '#b91c1c',
-  slippage: '#f97316',
-  other: '#64748b',
 }
 
 const LGSF_PROGRAMS = new Set([
@@ -386,24 +370,6 @@ function fundDownloadDate(project: ProjectRecord) {
   return null
 }
 
-function expiredContract(project: ProjectRecord) {
-  if (getPmsProjectStatus(project) === 'Completed' || physical(project) >= 100) return false
-  return getContractExpirationInfo(project).isExpired
-}
-
-function negativeSlippage(project: ProjectRecord) {
-  if (getPmsProjectStatus(project) === 'Completed' || physical(project) >= 100) return false
-  return getProjectSlippageVariance(project) <= -15
-}
-
-function suspendedOrCancelled(project: ProjectRecord) {
-  const status = getPmsProjectStatus(project)
-  return status === 'Suspended' || status === 'Cancelled'
-}
-
-
-
-
 function compareAreaNames(a: string, b: string) {
   const ai = AREA_ORDER.indexOf(a)
   const bi = AREA_ORDER.indexOf(b)
@@ -607,9 +573,13 @@ function StatusOverviewChart({
 function AttentionReasonChart({
   items,
   total,
+  selectedCause,
+  onSelectCause,
 }: {
   items: AttentionBreakdownItem[]
   total: number
+  selectedCause: HighRiskCauseKey | null
+  onSelectCause: (cause: HighRiskCauseKey | null) => void
 }) {
   if (!total || !items.length) {
     return <div className="exec26-attention-empty">No monitoring concerns in this view.</div>
@@ -674,12 +644,20 @@ function AttentionReasonChart({
 
       <div className="exec26-attention-legend">
         {items.map((item) => (
-          <div className="exec26-attention-legend-item" key={item.key}>
+          <button
+            type="button"
+            className={['exec26-attention-legend-item', selectedCause === item.key ? 'is-selected' : ''].filter(Boolean).join(' ')}
+            key={item.key}
+            aria-pressed={selectedCause === item.key}
+            onClick={() => onSelectCause(selectedCause === item.key ? null : item.key as HighRiskCauseKey)}
+            title="Filter the high-risk project list by this reason"
+          >
             <span className="exec26-attention-dot" style={{ backgroundColor: item.color }} />
             <span>{item.label}</span>
             <strong>{formatCount(item.value)}</strong>
-          </div>
+          </button>
         ))}
+        <small className="exec26-attention-chart-hint">Select a reason to filter the project list.</small>
       </div>
     </div>
   )
@@ -775,6 +753,7 @@ export default function ExecutiveDashboard({
   )
   const [nadaiDrilldown, setNadaiDrilldown] = useState<NadaiDrilldown | null>(null)
   const [showAttentionReasons, setShowAttentionReasons] = useState(false)
+  const [selectedHighRiskCause, setSelectedHighRiskCause] = useState<HighRiskCauseKey | null>(null)
 
   useEffect(() => {
     if (!showAttentionReasons) return
@@ -996,53 +975,40 @@ export default function ExecutiveDashboard({
     [scopedProjects],
   )
 
-  const attentionItems = useMemo<AttentionItem[]>(() => {
-    return [
-      {
-        key: 'expired',
-        label: 'Expired Contract',
-        projects: highRiskProjects.filter(expiredContract),
-      },
-      {
-        key: 'criticalStatus',
-        label: 'Suspended / Cancelled Project',
-        projects: highRiskProjects.filter(suspendedOrCancelled),
-      },
-      {
-        key: 'slippage',
-        label: 'Negative Slippage ≥ 15%',
-        projects: highRiskProjects.filter(negativeSlippage),
-      },
-    ].filter((item) => item.projects.length > 0)
-  }, [highRiskProjects])
+  const highRiskRecords = useMemo(
+    () => highRiskProjects.map((project) => ({
+      project,
+      causes: getPmsHighRiskCauses(project),
+    })),
+    [highRiskProjects],
+  )
 
   const attentionBreakdown = useMemo<AttentionBreakdownItem[]>(() => {
-    const counts = new Map<string, number>()
+    const counts = new Map<HighRiskCauseKey, number>()
 
-    // One primary category per project so the pie always totals the High Risk KPI.
-    // The fallback covers high-risk records whose saved classification cannot
-    // be inferred from the three available date/status/slippage predicates.
-    highRiskProjects.forEach((project) => {
-      const primaryReason = attentionItems.find((item) => item.projects.includes(project))
-      const key = primaryReason?.key ?? 'other'
+    // One primary category per project for an accurate graph total.
+    // The list still displays all concurrent evidence-based causes.
+    for (const record of highRiskRecords) {
+      const key = record.causes[0].key
       counts.set(key, (counts.get(key) ?? 0) + 1)
-    })
+    }
 
-    return [
-      ...attentionItems.map((item) => ({
-        key: item.key,
-        label: item.label,
-        value: counts.get(item.key) ?? 0,
-        color: ATTENTION_COLORS[item.key] ?? '#64748b',
-      })),
-      {
-        key: 'other',
-        label: 'Other High-Risk Classifications',
-        value: counts.get('other') ?? 0,
-        color: ATTENTION_COLORS.other,
-      },
-    ].filter((item) => item.value > 0)
-  }, [attentionItems, highRiskProjects])
+    return (Object.keys(HIGH_RISK_CAUSE_META) as HighRiskCauseKey[])
+      .map((key) => ({
+        key,
+        label: HIGH_RISK_CAUSE_META[key].label,
+        value: counts.get(key) ?? 0,
+        color: HIGH_RISK_CAUSE_META[key].color,
+      }))
+      .filter((entry) => entry.value > 0)
+  }, [highRiskRecords])
+
+  const visibleHighRiskRecords = useMemo(
+    () => selectedHighRiskCause
+      ? highRiskRecords.filter((record) => record.causes[0].key === selectedHighRiskCause)
+      : highRiskRecords,
+    [highRiskRecords, selectedHighRiskCause],
+  )
 
   const nadaiProjects = useMemo(
     () => scopedProjects.filter((project) => Boolean(fundDownloadDate(project))),
@@ -1475,7 +1441,10 @@ export default function ExecutiveDashboard({
               type="button"
               className="exec13-summary-card attention exec26-attention-card"
               ref={highRiskKpiRef}
-              onClick={() => setShowAttentionReasons(true)}
+              onClick={() => {
+                setSelectedHighRiskCause(null)
+                setShowAttentionReasons(true)
+              }}
               aria-label={`High Risk: ${formatCount(highRiskProjects.length)} projects. View reasons.`}
             >
               <strong>{formatCount(highRiskProjects.length)}</strong>
@@ -1600,15 +1569,24 @@ export default function ExecutiveDashboard({
             <AttentionReasonChart
               items={attentionBreakdown}
               total={highRiskProjects.length}
+              selectedCause={selectedHighRiskCause}
+              onSelectCause={setSelectedHighRiskCause}
             />
             <section className="exec26-risk-projects" aria-label="High-risk project records">
               <div className="exec26-risk-projects-header">
                 <strong>High-Risk Projects</strong>
-                <span>{formatCount(highRiskProjects.length)} records</span>
+                <span>
+                  {formatCount(visibleHighRiskRecords.length)} of {formatCount(highRiskProjects.length)} records
+                </span>
+                {selectedHighRiskCause && (
+                  <button type="button" className="exec26-risk-clear-filter" onClick={() => setSelectedHighRiskCause(null)}>
+                    Show all
+                  </button>
+                )}
               </div>
-              {highRiskProjects.length ? (
+              {visibleHighRiskRecords.length ? (
                 <div className="exec26-risk-project-list">
-                  {highRiskProjects.map((project, index) => (
+                  {visibleHighRiskRecords.map(({ project, causes }, index) => (
                     <button
                       key={String(project.id ?? projectCode(project) ?? index)}
                       type="button"
@@ -1623,12 +1601,26 @@ export default function ExecutiveDashboard({
                       <span className="exec26-risk-project-label">
                         <strong>{projectTitle(project)}</strong>
                         <small>{projectLgu(project)} · FY {projectFundingYear(project)}</small>
+                        <span className="exec26-risk-causes">
+                          {causes.map((cause) => (
+                            <span
+                              className="exec26-risk-cause-chip"
+                              key={cause.key}
+                              style={{ ['--risk-cause-color' as string]: HIGH_RISK_CAUSE_META[cause.key].color }}
+                            >
+                              {cause.label}
+                            </span>
+                          ))}
+                        </span>
+                        <small className="exec26-risk-cause-detail">
+                          {causes.map((cause) => cause.detail).join(' · ')}
+                        </small>
                       </span>
                       <span aria-hidden="true">→</span>
                     </button>
                   ))}
                 </div>
-              ) : <p className="exec26-attention-empty">No high-risk projects in this selection.</p>}
+              ) : <p className="exec26-attention-empty">No projects match this reason. Select “Show all” to reset.</p>}
             </section>
           </section>
         </div>, document.body
