@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import type { OfflineAideMemoire } from '../lib/offlineDb'
 import type { RemovableProjectItem } from '../services/adminProjectItemService'
 import { getDriveImageOpenUrl, getDriveImagePreviewUrl } from '../utils/driveImageUrl'
+import { ContractImplementationTimeline, ProjectPhotoTimeline } from './ProjectEvidenceTimelines'
 import '../styles/desktopProjectDetails.css'
 
 const TABS = [
@@ -37,6 +38,7 @@ type SupportingPhoto = {
   photo_url: string | null
   caption?: string | null
   uploaded_at?: string | null
+  project_update_id?: string | null
 }
 
 type FileItem = { id: string; name: string; format: string; date: string; detail: string; open: () => void; removal?: RemovableProjectItem }
@@ -580,6 +582,11 @@ export default function DesktopProjectDetails(props: Props) {
           <p className="pdd-quiet">Actual On-Site uses the latest entry marked Site Update. Office updates are listed under Inspections.</p>
         </Panel>
       </> : key === 'contract' ? <>
+        <ContractImplementationTimeline
+          project={project}
+          siteUpdates={catalog.filter((record) => updateKind(record) === 'Site Update')}
+          latestSite={site}
+        />
         <div className="pdd-contract-grid">
           <Panel eyebrow="Contract" title="Implementation details"><Rows rows={[
             ['Implementing office', label(project.implementing_office)], ['Contractor', label(project.contractor)],
@@ -637,6 +644,15 @@ export default function DesktopProjectDetails(props: Props) {
           {props.photoError && <p className="pdd-quiet" role="status">{props.photoError}</p>}
           {!offline && props.photosHaveMore && <button className="pdd-btn pdd-btn-secondary" type="button" onClick={props.onLoadPhotos} disabled={props.photosLoading}>{props.photosLoading ? 'Loading photos…' : 'Load more photos'}</button>}
         </Panel>
+        {!offline && <div className="pdet-wide"><Panel eyebrow="Inspection Evidence" title="Photo Timeline & Comparison">
+          <ProjectPhotoTimeline
+            photos={props.photos}
+            updates={catalog}
+            more={props.photosHaveMore}
+            loading={props.photosLoading}
+            loadMore={props.onLoadPhotos}
+          />
+        </Panel></div>}
       </div>}
     </div>)}
   </div>
