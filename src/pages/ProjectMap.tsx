@@ -28,7 +28,6 @@ import {
   GisDesktopToolbar,
   GisDesktopSidebar,
   GisPrintableReport,
-  exportGisCsv,
   type GisDeskGpsFilter,
   type GisDesktopRow,
   type GisDeskLayer,
@@ -1584,7 +1583,6 @@ export default function ProjectMap() {
               showClusters={showClusters}
               onClusters={setShowClusters}
               onPrint={() => window.print()}
-              onCsv={() => exportGisCsv(desktopRows)}
               displayed={displayedProjects.length}
               reviewed={desktopGpsReviewCount}
               alerted={desktopAlertCount}
