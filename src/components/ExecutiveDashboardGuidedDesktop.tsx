@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../styles/executiveDashboardGuidedDesktop.css'
 
 type StatusRow = { name: string; value: number; color: string }
 type AttentionRow = { key: string; label: string; value: number; color: string }
 type FundYearRow = { key: string; label: string; count: number; physical: number; financial: number }
+type AreaRow = { name: string; projects: number; completed: number }
 
 type Props = {
   area: string
@@ -22,6 +22,7 @@ type Props = {
   highRisk: number
   statusRows: StatusRow[]
   attentionRows: AttentionRow[]
+  areaRows: AreaRow[]
   fundRows: FundYearRow[]
   nadaiCount: number
   onArea: (value: string) => void
@@ -41,190 +42,153 @@ const percent = (value: number) => Math.min(100, Math.max(0, value)).toFixed(1) 
 
 export default function ExecutiveDashboardGuidedDesktop(props: Props) {
   const navigate = useNavigate()
-  const [showHelp, setShowHelp] = useState(false)
-  const yearLabel = props.selectedYears.length === 0
+  const yearLabel = !props.selectedYears.length
     ? 'All funding years'
     : props.selectedYears.length === 1
       ? 'FY ' + props.selectedYears[0]
-      : props.selectedYears.length + ' funding years'
-  const scopeLabel = props.programOptions.find((item) => item.value === props.program)?.label ?? props.program
+      : props.selectedYears.length + ' selected FYs'
+  const statusTotal = props.statusRows.reduce((sum, row) => sum + row.value, 0)
 
   return (
-    <main className="pms-exec-guide" aria-labelledby="pms-exec-guide-title">
-      <header className="pms-exec-guide-header">
-        <div className="pms-exec-guide-ident">
+    <main className="pms-exec-guide pms-pure" aria-labelledby="pms-pure-title">
+      <header className="pms-pure-header">
+        <div className="pms-pure-identity">
           <img src="/dilg-logo.png" alt="DILG seal" />
           <div>
-            <span className="pms-exec-guide-kicker">DILG REGION X · PDMU</span>
-            <h1 id="pms-exec-guide-title">Executive Dashboard</h1>
-            <p>Portfolio overview for project monitoring and management</p>
+            <span>PMS10 <i aria-hidden="true">·</i> DILG REGION X</span>
+            <h1 id="pms-pure-title">Executive Dashboard</h1>
           </div>
         </div>
-        <div className="pms-exec-guide-actions">
-          <span className="pms-exec-guide-source">
-            <span className="pms-exec-guide-source-dot" aria-hidden="true" />
-            {props.dataSource === 'official' ? 'SubayBAYAN Official' : 'Actual On-Site'}
-          </span>
-          <button type="button" className="pms-exec-guide-button subtle" aria-expanded={showHelp} onClick={() => setShowHelp((v) => !v)}>
-            {showHelp ? 'Hide guide' : 'How to use'}
-          </button>
-          <button type="button" className="pms-exec-guide-button outline" disabled={props.isExporting} onClick={props.onExport}>
-            {props.isExporting ? 'Preparing PDF…' : 'Export PDF'}
+        <div className="pms-pure-toolbar">
+          <span className="pms-pure-source"><i aria-hidden="true" />{props.dataSource === 'official' ? 'SubayBAYAN Official' : 'Actual On-Site'}</span>
+          <button type="button" onClick={() => navigate('/projects')}>Projects</button>
+          <button type="button" onClick={props.onDetailed}>Detailed View</button>
+          <button type="button" className="is-primary" disabled={props.isExporting} onClick={props.onExport}>
+            {props.isExporting ? 'Exporting…' : 'Export PDF'}
           </button>
         </div>
       </header>
 
-      <section className="pms-exec-guide-welcome" aria-label="How to read this dashboard">
-        <div>
-          <span className="pms-exec-guide-step">START HERE</span>
-          <strong>Choose what to monitor, then review the results.</strong>
-          <p>Filter by reporting area, program, and funding year. Counts and charts will update together.</p>
+      <section className="pms-pure-filter-bar" aria-label="Dashboard filters">
+        <label>
+          <span>Area</span>
+          <select value={props.area} onChange={(event) => props.onArea(event.target.value)} aria-label="Reporting area">
+            {props.areaOptions.map((value) => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>Program</span>
+          <select value={props.program} onChange={(event) => props.onProgram(event.target.value)} aria-label="Funding program">
+            {props.programOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </select>
+        </label>
+        <div className="pms-pure-year-select">
+          <span>Funding year</span>
+          <details>
+            <summary aria-label="Select funding year">{yearLabel}<span aria-hidden="true">⌄</span></summary>
+            <div className="pms-pure-year-menu">
+              <button type="button" onClick={() => props.onYear('All FY')}>All funding years</button>
+              {props.yearOptions.map((year) => <label key={year}>
+                <input type="checkbox" checked={props.selectedYears.includes(year)} onChange={() => props.onYear(year)} />
+                FY {year}
+              </label>)}
+            </div>
+          </details>
         </div>
-        <button type="button" className="pms-exec-guide-welcome-button" onClick={() => navigate('/projects')}>
-          Open Project Registry <span aria-hidden="true">→</span>
-        </button>
+        <button type="button" className="pms-pure-reset" onClick={props.onReset} title="Reset all dashboard filters">Reset</button>
       </section>
 
-      {showHelp && <section className="pms-exec-guide-help" aria-label="Dashboard guidance">
-        <div><strong>1 · Select the scope</strong><span>Choose a province or city, a program, and the funding year(s).</span></div>
-        <div><strong>2 · Understand the results</strong><span>Read the headline indicators and compare the project status bars.</span></div>
-        <div><strong>3 · Take action</strong><span>Review high-risk reasons or open the Project Registry for individual records.</span></div>
-        <p><strong>About data:</strong> The source indicator shows which PMS10 dataset you are viewing. The current date is not proof that the underlying records were updated today.</p>
-      </section>}
-
-      <section className="pms-exec-guide-filters" aria-label="Portfolio filters">
-        <div className="pms-exec-guide-filter-head">
-          <div>
-            <span className="pms-exec-guide-kicker">REPORTING SCOPE</span>
-            <h2>View projects by area, program and year</h2>
-          </div>
-          <button type="button" className="pms-exec-guide-reset" onClick={props.onReset}>Reset filters</button>
-        </div>
-        <div className="pms-exec-guide-filter-grid">
-          <label className="pms-exec-guide-field">
-            <span>Reporting area</span>
-            <select value={props.area} onChange={(e) => props.onArea(e.target.value)} aria-label="Select reporting area">
-              {props.areaOptions.map((value) => <option key={value} value={value}>{value}</option>)}
-            </select>
-          </label>
-          <label className="pms-exec-guide-field">
-            <span>Funding program</span>
-            <select value={props.program} onChange={(e) => props.onProgram(e.target.value)} aria-label="Select funding program">
-              {props.programOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </select>
-          </label>
-          <div className="pms-exec-guide-field">
-            <span>Funding year</span>
-            <details className="pms-exec-guide-years">
-              <summary aria-label="Select one or more funding years">{yearLabel}<span className="pms-exec-guide-chevron" aria-hidden="true">⌄</span></summary>
-              <div className="pms-exec-guide-year-options">
-                <button type="button" onClick={() => props.onYear('All FY')}>All funding years</button>
-                {props.yearOptions.map((year) => <label key={year}>
-                  <input type="checkbox" checked={props.selectedYears.includes(year)} onChange={() => props.onYear(year)} />
-                  FY {year}
-                </label>)}
-              </div>
-            </details>
-          </div>
-        </div>
-        <p className="pms-exec-guide-current-scope">
-          Showing <strong>{count(props.projects)}</strong> projects · {props.area} · {scopeLabel} · {yearLabel}
-        </p>
-      </section>
-
-      <section className="pms-exec-guide-kpis" aria-label="Portfolio key figures">
-        <article className="pms-exec-guide-kpi navy">
-          <span>Projects monitored</span>
+      <section className="pms-pure-kpis" aria-label="Key performance indicators">
+        <article className="pms-pure-kpi kpi-projects">
+          <div className="pms-pure-kpi-label"><span>PROJECTS</span><i aria-hidden="true">▦</i></div>
           <strong>{count(props.projects)}</strong>
-          <small>{props.costLabel} total project cost</small>
+          <small>{props.costLabel} total cost</small>
         </article>
-        <article className="pms-exec-guide-kpi green">
-          <span>Projects completed</span>
+        <article className="pms-pure-kpi kpi-completion">
+          <div className="pms-pure-kpi-label"><span>COMPLETION</span><i aria-hidden="true">✓</i></div>
           <strong>{props.completionRate}</strong>
-          <small>{count(props.completed)} of {count(props.projects)} projects</small>
+          <small>{count(props.completed)} completed</small>
         </article>
-        <article className="pms-exec-guide-kpi blue">
-          <span>Financial accomplishment</span>
+        <article className="pms-pure-kpi kpi-finance">
+          <div className="pms-pure-kpi-label"><span>FINANCIAL</span><i aria-hidden="true">₱</i></div>
           <strong>{props.financialRate}</strong>
-          <small>Weighted project financial progress</small>
+          <small>Accomplishment</small>
         </article>
-        <button type="button" className="pms-exec-guide-kpi red pms-exec-guide-kpi-action" onClick={props.onAttention}>
-          <span>High-risk projects</span>
+        <button type="button" className="pms-pure-kpi kpi-risk" onClick={props.onAttention} aria-label={count(props.highRisk) + ' high risk projects. Review risk reasons.'}>
+          <div className="pms-pure-kpi-label"><span>HIGH RISK</span><i aria-hidden="true">!</i></div>
           <strong>{count(props.highRisk)}</strong>
-          <small>Review monitoring concerns <span aria-hidden="true">→</span></small>
+          <small>View risk reasons <span aria-hidden="true">→</span></small>
         </button>
       </section>
 
-      <section className="pms-exec-guide-analysis" aria-label="Implementation and management priorities">
-        <article className="pms-exec-guide-panel">
-          <div className="pms-exec-guide-panel-heading">
-            <div>
-              <span className="pms-exec-guide-kicker">IMPLEMENTATION STATUS</span>
-              <h2>Where projects stand</h2>
-              <p>Number and share of projects in each reported status.</p>
-            </div>
-            <span className="pms-exec-guide-panel-total">{count(props.projects)} total</span>
+      <section className="pms-pure-charts" aria-label="Portfolio charts">
+        <article className="pms-pure-chart pms-pure-status">
+          <div className="pms-pure-chart-title">
+            <h2>Project Status</h2>
+            <span>{count(statusTotal)} projects</span>
           </div>
-          <div className="pms-exec-guide-status-list">
-            {props.statusRows.length ? props.statusRows.map((row) => {
-              const share = props.projects ? row.value / props.projects * 100 : 0
-              return <div className="pms-exec-guide-status-row" key={row.name}>
-                <div className="pms-exec-guide-status-head">
-                  <span><i style={{ backgroundColor: row.color }} aria-hidden="true" />{row.name}</span>
-                  <strong>{count(row.value)} <small>{percent(share)}</small></strong>
+          {statusTotal > 0 ? (
+            <>
+              <div className="pms-pure-stacked" role="img" aria-label="Project status share of all monitored projects">
+                {props.statusRows.map((row) => (
+                  <span
+                    key={row.name}
+                    style={{ width: (row.value / statusTotal * 100) + '%', backgroundColor: row.color }}
+                    title={row.name + ': ' + count(row.value)}
+                  />
+                ))}
+              </div>
+              <div className="pms-pure-status-rows">
+                {props.statusRows.map((row) => <div className="pms-pure-status-item" key={row.name}>
+                  <span className="pms-pure-status-name"><i style={{ backgroundColor: row.color }} aria-hidden="true" />{row.name}</span>
+                  <div className="pms-pure-status-track" aria-hidden="true"><span style={{ backgroundColor: row.color, width: (row.value / statusTotal * 100) + '%' }} /></div>
+                  <strong>{count(row.value)}</strong>
+                  <small>{percent(row.value / statusTotal * 100)}</small>
+                </div>)}
+              </div>
+            </>
+          ) : <div className="pms-pure-empty">No project status data</div>}
+        </article>
+
+        <article className="pms-pure-chart pms-pure-areas">
+          <div className="pms-pure-chart-title">
+            <h2>{props.area === 'Region X' ? 'Projects by Area' : 'Projects by LGU'}</h2>
+            <span><i className="pms-pure-green-dot" /> Completed</span>
+          </div>
+          <div className="pms-pure-areas-list">
+            {props.areaRows.length ? props.areaRows.map((item) => {
+              const share = item.projects ? item.completed / item.projects * 100 : 0
+              return <div key={item.name} className="pms-pure-area-item">
+                <div className="pms-pure-area-head">
+                  <span title={item.name}>{item.name}</span>
+                  <strong>{count(item.completed)} <small>/ {count(item.projects)}</small></strong>
                 </div>
-                <div className="pms-exec-guide-status-track" role="img" aria-label={row.name + ': ' + count(row.value) + ' projects, ' + percent(share)}>
-                  <span style={{ backgroundColor: row.color, width: String(share) + '%' }} />
+                <div className="pms-pure-area-track" role="img" aria-label={item.name + ': ' + item.completed + ' of ' + item.projects + ' projects completed'}>
+                  <span style={{ width: percent(share) }} />
                 </div>
               </div>
-            }) : <p>No projects in this reporting scope.</p>}
+            }) : <div className="pms-pure-empty">No geographic records</div>}
           </div>
-        </article>
-        <article className="pms-exec-guide-panel pms-exec-guide-attention">
-          <div className="pms-exec-guide-panel-heading">
-            <div>
-              <span className="pms-exec-guide-kicker">MANAGEMENT PRIORITIES</span>
-              <h2>Projects needing attention</h2>
-              <p>Start here when reviewing implementation issues.</p>
-            </div>
-          </div>
-          <div className="pms-exec-guide-alert-number">
-            <strong>{count(props.highRisk)}</strong>
-            <span>high-risk projects identified in this scope</span>
-          </div>
-          {props.attentionRows.length ? <div className="pms-exec-guide-attention-list">
-            {props.attentionRows.map((row) => <div key={row.key}>
-              <span>{row.label}</span><strong>{count(row.value)}</strong>
-            </div>)}
-          </div> : <p className="pms-exec-guide-no-attention">No monitored high-risk reasons in this selection.</p>}
-          <p className="pms-exec-guide-attention-note">A project can have multiple concerns. The risk review provides the recorded classification reasons.</p>
-          <button type="button" className="pms-exec-guide-button primary" onClick={props.onAttention}>Review high-risk reasons →</button>
-          <button type="button" className="pms-exec-guide-button inline" onClick={props.onDetailed}>Open Detailed Dashboard →</button>
         </article>
       </section>
 
-      {props.selectedYears.length > 0 && <section className="pms-exec-guide-panel pms-exec-guide-funds" aria-label="NADAI year performance">
-        <div className="pms-exec-guide-panel-heading">
-          <div>
-            <span className="pms-exec-guide-kicker">FUND DOWNLOAD PROGRESS</span>
-            <h2>Progress by NADAI year</h2>
-            <p>{count(props.nadaiCount)} of {count(props.projects)} projects have an NADAI date. Select a metric to view records.</p>
-          </div>
+      {props.selectedYears.length > 0 && <section className="pms-pure-nadai" aria-label="NADAI progress">
+        <div className="pms-pure-nadai-title">
+          <h2>NADAI Progress</h2>
+          <span>{count(props.nadaiCount)} / {count(props.projects)} with NADAI</span>
         </div>
-        {props.fundRows.length ? <div className="pms-exec-guide-fund-grid">
-          {props.fundRows.map((row) => <div key={row.key} className="pms-exec-guide-fund-row">
-            <div><strong>{row.label}</strong><small>{count(row.count)} projects</small></div>
-            <button type="button" onClick={() => props.onFundDetail(row.key, 'physical')}><span>Physical</span><strong>{percent(row.physical)}</strong></button>
-            <button type="button" onClick={() => props.onFundDetail(row.key, 'financial')}><span>Financial</span><strong>{percent(row.financial)}</strong></button>
+        <div className="pms-pure-nadai-items">
+          {props.fundRows.map((row) => <div key={row.key} className="pms-pure-nadai-item">
+            <strong>{row.label}</strong>
+            <small>{count(row.count)} projects</small>
+            <button type="button" onClick={() => props.onFundDetail(row.key, 'physical')}>Physical <b>{percent(row.physical)}</b></button>
+            <button type="button" onClick={() => props.onFundDetail(row.key, 'financial')}>Financial <b>{percent(row.financial)}</b></button>
           </div>)}
-        </div> : <p>No fund download dates recorded in this scope.</p>}
+          {!props.fundRows.length && <div className="pms-pure-empty">No NADAI dates recorded</div>}
+        </div>
       </section>}
 
-      <footer className="pms-exec-guide-footer">
-        <span>Source: {props.dataSource === 'official' ? 'PMS10 SubayBAYAN Official records' : 'PMS10 Actual On-Site records'}.</span>
-        <span>Dashboard viewing date is not the date of the latest source update.</span>
-      </footer>
-      {props.exportError && <p role="alert" className="pms-exec-guide-export-error">{props.exportError}</p>}
+      {props.exportError && <p role="alert" className="pms-pure-error">{props.exportError}</p>}
     </main>
   )
 }
