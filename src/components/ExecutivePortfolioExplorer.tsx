@@ -76,12 +76,16 @@ export default function ExecutivePortfolioExplorer({
 }: Props) {
   const navigate = useNavigate()
   const [mode, setMode] = useState<ExplorerMode | null>(null)
+  const [isClosing, setIsClosing] = useState(false)
   const [query, setQuery] = useState('')
   const [alertKey, setAlertKey] = useState<PortfolioAlertKey | 'all'>('all')
   const [visible, setVisible] = useState(MAX_PROJECT_ROWS)
   const [inspectionTimestamp, setInspectionTimestamp] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement | null>(null)
   const closeRef = useRef<HTMLButtonElement | null>(null)
+  const pendingAreaRef = useRef<string | null>(null)
+  const onAreaLatestRef = useRef(onArea)
+  onAreaLatestRef.current = onArea
 
   useEffect(() => {
     if (source !== 'onsite') return
@@ -96,7 +100,10 @@ export default function ExecutivePortfolioExplorer({
   }, [projects, source])
 
   useEffect(() => {
-    if (statusSelection) setMode('status')
+    if (statusSelection) {
+      setIsClosing(false)
+      setMode('status')
+    }
   }, [statusSelection])
 
   useEffect(() => {
@@ -104,7 +111,10 @@ export default function ExecutivePortfolioExplorer({
     setVisible(MAX_PROJECT_ROWS)
     closeRef.current?.focus()
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setMode(null); onClearStatus() }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setIsClosing(true)
+      }
     }
     document.addEventListener('keydown', onEscape)
     return () => document.removeEventListener('keydown', onEscape)
@@ -113,6 +123,25 @@ export default function ExecutivePortfolioExplorer({
   useEffect(() => {
     if (mode === 'search') searchRef.current?.focus()
   }, [mode])
+
+  // Keep the drawer mounted during its close animation. Clearing it
+  // immediately prevents the macOS-style exit transition from showing.
+  useEffect(() => {
+    if (!isClosing) return
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = window.setTimeout(() => {
+      setMode(null)
+      onClearStatus()
+      setQuery('')
+      setAlertKey('all')
+      setIsClosing(false)
+      const nextArea = pendingAreaRef.current
+      pendingAreaRef.current = null
+      if (nextArea) onAreaLatestRef.current(nextArea)
+    }, prefersReducedMotion ? 0 : 340)
+
+    return () => window.clearTimeout(timer)
+  }, [isClosing, onClearStatus])
 
   const alerts = useMemo(() => {
     const seen = new Set<string>()
@@ -136,13 +165,13 @@ export default function ExecutivePortfolioExplorer({
   }, [projects, query, mode, statusSelection, alertKey])
 
   const close = () => {
-    setMode(null)
-    onClearStatus()
-    setQuery('')
-    setAlertKey('all')
+    if (isClosing) return
+    setIsClosing(true)
   }
 
   const open = (nextMode: ExplorerMode) => {
+    pendingAreaRef.current = null
+    setIsClosing(false)
     onClearStatus()
     setQuery('')
     setAlertKey('all')
@@ -184,10 +213,15 @@ export default function ExecutivePortfolioExplorer({
       </div>
 
       {mode && createPortal(
-        <div className="exec-insights-overlay" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) close()
-        }}>
-          <aside className="exec-insights-drawer" role="dialog" aria-modal="true" aria-label={modeTitle}>
+        <div
+          className={`exec-insights-overlay ${isClosing ? 'is-closing' : 'is-opening'}`}
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) close()
+          }}
+        >
+          <div className="exec-insights-drawer-shell">
+            <aside className="exec-insights-drawer" role="dialog" aria-modal="true" aria-label={modeTitle}>
             <header className="exec-insights-drawer-head">
               <div>
                 <small>{source === 'official' ? 'SUBAYBAYAN OFFICIAL' : 'ACTUAL ON-SITE'}</small>
@@ -240,7 +274,7 @@ export default function ExecutivePortfolioExplorer({
                       </div>
                       {area.projects ? (area.completed / area.projects * 100).toFixed(1) + '%' : '—'}
                     </td>
-                    <td><button type="button" disabled={!area.projects} onClick={() => {onArea(area.name);close()}}>View →</button></td>
+                    <td><button type="button" disabled={!area.projects} onClick={() => { pendingAreaRef.current = area.name; close() }}>View →</button></td>
                   </tr>)}</tbody>
                 </table>
                 <p className="exec-insights-footnote">All five provinces and both HUCs are shown, including areas with no matching projects. Funding year, program and data source filters are preserved.</p>
@@ -298,7 +332,8 @@ export default function ExecutivePortfolioExplorer({
                 </p>}
               </>
             )}
-          </aside>
+            </aside>
+          </div>
         </div>, document.body
       )}
     </>
