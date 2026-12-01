@@ -2,6 +2,7 @@ import { baseFundingProgram, normalizeFundingProgramName, UA_PROGRAM_SUFFIX } fr
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
 import { getPmsProjectStatus, getPmsRiskLevel } from '../utils/projectStatus'
 import { getPmsHighRiskCauses, getHighRiskSlippageEvidence, HIGH_RISK_CAUSE_META, type HighRiskCauseKey } from '../utils/highRiskReasons'
 import { getContractExpirationInfo, getProjectSlippageVariance } from '../utils/projectVariance'
@@ -783,6 +784,27 @@ export default function ExecutiveDashboard({
   const [showAttentionReasons, setShowAttentionReasons] = useState(false)
   const [selectedHighRiskCause, setSelectedHighRiskCause] = useState<HighRiskCauseKey | null>(null)
   const [selectedExplorerStatus, setSelectedExplorerStatus] = useState<string | null>(null)
+  const [officialImportBatchAt, setOfficialImportBatchAt] = useState<string | null>(null)
+  const [officialImportChecked, setOfficialImportChecked] = useState(false)
+
+  useEffect(() => {
+    if (dataSource !== 'official') return
+    let active = true
+    void (async () => {
+      const { data, error } = await supabase
+        .from('subay_import_batches')
+        .select('created_at')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (!active) return
+      setOfficialImportBatchAt(!error && data?.created_at ? data.created_at : null)
+      setOfficialImportChecked(true)
+    })().catch(() => {
+      if (active) setOfficialImportChecked(true)
+    })
+    return () => { active = false }
+  }, [dataSource])
   const [isDesktopExplorer, setIsDesktopExplorer] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches)
 
   useEffect(() => {
@@ -1643,6 +1665,8 @@ export default function ExecutiveDashboard({
                 {isDesktopExplorer && (
                   <ExecutivePortfolioExplorer
                     source={dataSource}
+                    officialBatchAt={officialImportBatchAt}
+                    officialBatchChecked={officialImportChecked}
                     projects={explorerProjects}
                     areas={explorerAreaRows}
                     statusSelection={selectedExplorerStatus}
