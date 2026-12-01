@@ -15,6 +15,7 @@ export type ExplorerProject = {
   year: string
   status: string
   alerts: { key: PortfolioAlertKey; label: string; evidence: string }[]
+  inspectionAt?: string
 }
 
 export type ExplorerArea = {
@@ -40,6 +41,9 @@ const MAX_PROJECT_ROWS = 24
 function formatPhtTimestamp(value: string): string | null {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return null
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return new Intl.DateTimeFormat('en-PH', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(value + 'T12:00:00Z'))
+  }
   return new Intl.DateTimeFormat('en-PH', {
     timeZone: 'Asia/Manila',
     month: 'short',
@@ -49,12 +53,6 @@ function formatPhtTimestamp(value: string): string | null {
     minute: '2-digit',
     hour12: true,
   }).format(date)
-}
-
-function recentInspectionLabel(projects: ExplorerProject[]): string {
-  // On-site update timing is based on inspection dates, not official import dates.
-  const recent = projects.map((project) => project.alerts).length
-  return recent ? '' : ''
 }
 
 const alertTitles: Record<PortfolioAlertKey, string> = {
@@ -107,10 +105,10 @@ export default function ExecutivePortfolioExplorer({
     // The parent sends the latest inspection timestamp as an optional
     // data attribute for the on-site scope, never from an official batch.
     const timestamp = projects
-      .map((project) => (project as ExplorerProject & { inspectionAt?: string }).inspectionAt || '')
+      .map((project) => project.inspectionAt || '')
       .filter(Boolean)
       .sort()
-      .at(-1)
+      .slice(-1)[0]
     setInspectionTimestamp(timestamp ? formatPhtTimestamp(timestamp) : null)
   }, [projects, source])
 
@@ -255,7 +253,7 @@ export default function ExecutivePortfolioExplorer({
                       <div className="exec-insights-area-progress-line">
                         <span style={{width: area.projects ? (area.completed / area.projects * 100) + '%' : '0%'}} />
                       </div>
-                      {area.projects ? (area.completed / area.projects * 100).toFixed(1) : '—'}%
+                      {area.projects ? (area.completed / area.projects * 100).toFixed(1) + '%' : '—'}
                     </td>
                     <td><button type="button" disabled={!area.projects} onClick={() => {onArea(area.name);close()}}>View →</button></td>
                   </tr>)}</tbody>
