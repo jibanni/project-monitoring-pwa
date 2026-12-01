@@ -348,3 +348,43 @@
     transition: none !important;
   }
 }
+
+
+/* PMS10 sidebar controls: icon-only, unframed desktop actions.
+   Collapse/expand and logout retain the same button hit areas and handlers;
+   only their bubble backgrounds, borders and rounded boxes are removed.
+   Never applies to mobile. */
+@media (min-width: 1024px) {
+  html body #root .app-desktop-sidebar .app-sidebar-top-collapse,
+  html body #root .app-desktop-sidebar .app-sidebar-user-logout,
+  html body #root .app-desktop-sidebar .app-sidebar-top-collapse:hover,
+  html body #root .app-desktop-sidebar .app-sidebar-user-logout:hover,
+  html body #root .app-desktop-sidebar .app-sidebar-top-collapse:active,
+  html body #root .app-desktop-sidebar .app-sidebar-user-logout:active {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline-color: transparent;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-top-collapse {
+    color: #c4d7ed !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-user-logout {
+    color: #f3b4c5 !important;
+  }
+
+  html body #root .app-desktop-sidebar .app-sidebar-top-collapse:hover,
+  html body #root .app-desktop-sidebar .app-sidebar-user-logout:hover {
+    color: #ffffff !important;
+  }
+
+  /* Preserve visible keyboard focus: no surrounding bubble at rest. */
+  html body #root .app-desktop-sidebar .app-sidebar-top-collapse:focus-visible,
+  html body #root .app-desktop-sidebar .app-sidebar-user-logout:focus-visible {
+    outline: 2px solid #f5c76b !important;
+    outline-offset: 2px !important;
+  }
+}
