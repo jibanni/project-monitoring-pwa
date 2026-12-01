@@ -95,31 +95,100 @@
   }
 }
 
-/* Portal uses straight-edged institutional drawer and simple table lines. */
+/* Desktop project explorer: macOS-inspired frosted glass sheet, not a bubble.
+   The soft leading edge belongs to the sliding shell, so it moves naturally
+   with the drawer instead of leaving a stationary blur on the dashboard. */
 .exec-insights-overlay {
   position: fixed;
   z-index: 2147483647;
   inset: 0;
   display: flex;
   justify-content: flex-end;
-  background: rgba(8, 31, 58, .43);
-  backdrop-filter: blur(2px);
+  background: rgba(12, 31, 56, .28);
+  -webkit-backdrop-filter: blur(10px) saturate(115%);
+  backdrop-filter: blur(10px) saturate(115%);
+  animation: execInsightsBackdropIn 360ms ease-out both;
+}
+
+.exec-insights-drawer-shell {
+  position: relative;
+  flex: 0 0 auto;
+  width: min(940px, 96vw);
+  height: 100%;
+  isolation: isolate;
+  animation: execInsightsDrawerIn 460ms cubic-bezier(.22, 1, .36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Feathered, blurred left edge — macOS Control Center-inspired.
+   The drawer itself stays sharp for legibility of project rows. */
+.exec-insights-drawer-shell::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  left: -38px;
+  width: 40px;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    rgba(239, 247, 255, 0) 0%,
+    rgba(239, 247, 255, .18) 25%,
+    rgba(247, 251, 255, .62) 72%,
+    rgba(250, 253, 255, .94) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
 }
 
 .exec-insights-drawer {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: min(940px, 96vw);
+  width: 100%;
   height: 100%;
   overflow: hidden;
   padding: 0;
-  background: #fff;
-  border-left: 3px solid #194f85;
+  background: rgba(250, 253, 255, .95);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  border-left: 1px solid rgba(230, 239, 249, .38);
   border-radius: 0 !important;
-  box-shadow: -12px 0 40px rgba(0, 31, 66, .17);
+  box-shadow: -18px 0 48px rgba(9, 40, 75, .13);
   color: #193550;
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.exec-insights-overlay.is-closing {
+  animation: execInsightsBackdropOut 320ms ease-in both;
+  pointer-events: none;
+}
+
+.exec-insights-overlay.is-closing .exec-insights-drawer-shell {
+  animation: execInsightsDrawerOut 340ms cubic-bezier(.45, 0, .9, .55) both;
+}
+
+@keyframes execInsightsBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes execInsightsBackdropOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes execInsightsDrawerIn {
+  from { opacity: .9; transform: translate3d(101%, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes execInsightsDrawerOut {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to { opacity: .9; transform: translate3d(101%, 0, 0); }
 }
 
 .exec-insights-drawer * { box-sizing: border-box; }
@@ -330,6 +399,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .exec-insights-overlay,
+  .exec-insights-overlay .exec-insights-drawer-shell {
+    animation: none !important;
+  }
   .exec-insights-overlay * { transition: none !important; }
 }
 
