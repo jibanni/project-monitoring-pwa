@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
 import '../styles/executivePortfolioExplorer.css'
 
 export type PortfolioAlertKey = 'expired' | 'slippage' | 'stale'
@@ -28,6 +27,8 @@ type ExplorerMode = 'status' | 'search' | 'areas' | 'alerts'
 
 type Props = {
   source: 'official' | 'onsite'
+  officialBatchAt: string | null
+  officialBatchChecked: boolean
   projects: ExplorerProject[]
   areas: ExplorerArea[]
   statusSelection: string | null
@@ -63,6 +64,8 @@ const alertTitles: Record<PortfolioAlertKey, string> = {
 
 export default function ExecutivePortfolioExplorer({
   source,
+  officialBatchAt,
+  officialBatchChecked,
   projects,
   areas,
   statusSelection,
@@ -74,31 +77,9 @@ export default function ExecutivePortfolioExplorer({
   const [query, setQuery] = useState('')
   const [alertKey, setAlertKey] = useState<PortfolioAlertKey | 'all'>('all')
   const [visible, setVisible] = useState(MAX_PROJECT_ROWS)
-  const [importTimestamp, setImportTimestamp] = useState<string | null>(null)
-  const [importState, setImportState] = useState<'loading' | 'ready' | 'unavailable'>('loading')
   const [inspectionTimestamp, setInspectionTimestamp] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement | null>(null)
   const closeRef = useRef<HTMLButtonElement | null>(null)
-
-  useEffect(() => {
-    if (source !== 'official') return
-    let alive = true
-    void (async () => {
-      const { data, error } = await supabase
-        .from('subay_import_batches')
-        .select('created_at')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle()
-      if (!alive) return
-      const timestamp = !error && data?.created_at ? formatPhtTimestamp(data.created_at) : null
-      setImportTimestamp(timestamp)
-      setImportState(timestamp ? 'ready' : 'unavailable')
-    })().catch(() => {
-      if (alive) setImportState('unavailable')
-    })
-    return () => { alive = false }
-  }, [source])
 
   useEffect(() => {
     if (source !== 'onsite') return
@@ -182,11 +163,11 @@ export default function ExecutivePortfolioExplorer({
             : 'Latest field inspection recorded in the accessible Actual On-Site projects; it is not an official SubayBAYAN import.'}
         >
           {source === 'official'
-            ? importState === 'ready'
-              ? `SubayBAYAN import: ${importTimestamp} PHT`
-              : importState === 'loading'
-                ? 'Checking import history…'
-                : 'SubayBAYAN import: unavailable'
+            ? officialBatchAt
+              ? `SubayBAYAN import: ${formatPhtTimestamp(officialBatchAt)} PHT`
+              : officialBatchChecked
+                ? 'SubayBAYAN import: unavailable'
+                : 'Checking import history…'
             : `Latest field inspection: ${inspectionTimestamp || 'unavailable'}`}
         </span>
         <nav className="exec-insights-links" aria-label="Dashboard analysis">
