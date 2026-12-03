@@ -8,6 +8,7 @@ import { readPageView, writePageView } from '../lib/pageViewMemory'
 import '../styles/userManagement.css'
 import '../styles/pageHero.css'
 import '../styles/userManagementDesktopPolish.css'
+import '../styles/adminWorkspaceDesktop.css'
 
 type UserRole =
   | 'Admin'
@@ -264,16 +265,6 @@ function RefreshIcon() {
   )
 }
 
-function UserFilterIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M4 6h16" />
-      <path d="M7 12h10" />
-      <path d="M10 18h4" />
-    </svg>
-  )
-}
-
 export default function UserManagement() {
   const isDesktopViewport = useDesktopViewport()
   const { user, isAdmin, refreshProfile } = useAuth()
@@ -290,14 +281,12 @@ export default function UserManagement() {
     searchTerm: '',
     roleFilter: 'all' as RoleFilter,
     statusFilter: 'all' as StatusFilter,
-    filtersOpen: false,
     renameUserId: '',
   })
 
   const [searchTerm, setSearchTerm] = useState(rememberedView.searchTerm || '')
   const [roleFilter, setRoleFilter] = useState<RoleFilter>(rememberedView.roleFilter || 'all')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(rememberedView.statusFilter || 'all')
-  const [filtersOpen, setFiltersOpen] = useState(Boolean(rememberedView.filtersOpen))
 
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -310,10 +299,9 @@ export default function UserManagement() {
       searchTerm,
       roleFilter,
       statusFilter,
-      filtersOpen,
       renameUserId: renameUser?.id || '',
     })
-  }, [searchTerm, roleFilter, statusFilter, filtersOpen, renameUser])
+  }, [searchTerm, roleFilter, statusFilter, renameUser])
 
   const [passwordUser, setPasswordUser] = useState<ManagedUser | null>(null)
   const [newPassword, setNewPassword] = useState('')
@@ -662,8 +650,6 @@ export default function UserManagement() {
     roleFilter !== 'all' ||
     statusFilter !== 'all'
 
-  const userFilterSummary = hasActiveUserFilters ? 'Filtered users' : 'All users'
-
   const resetUserFilters = () => {
     setSearchTerm('')
     setRoleFilter('all')
@@ -715,148 +701,110 @@ export default function UserManagement() {
           </section>
         )}
 
-        <div style={{ marginBlock: '.5rem' }}>
-          <Link to="/admin-security">Admin Security · Authenticator Setup</Link>
-        </div>
+        {isDesktopViewport ? (
+          <section className="admin-user-overview" aria-label="Account overview">
+            <div className="admin-workspace-heading">
+              <div>
+                <h2>Account overview</h2>
+                <p>Manage approvals, roles and area of responsibility.</p>
+              </div>
+              <Link className="admin-security-link" to="/admin-security">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m12 3 8 3v6c0 4-3 7-8 9-5-2-8-5-8-9V6l8-3Z"/><path d="m9 12 2 2 4-4"/>
+                </svg>
+                Admin Security
+                <span>· Authenticator setup</span>
+              </Link>
+            </div>
+            <div className="admin-user-counts">
+              {([
+                { label: 'Total users', count: summary.total, status: 'all', role: 'all', tone: 'total' },
+                { label: 'Approved', count: summary.approved, status: 'approved', role: 'all', tone: 'approved' },
+                { label: 'Pending', count: summary.pending, status: 'pending', role: 'all', tone: 'pending' },
+                { label: 'Inactive', count: summary.inactive, status: 'inactive', role: 'all', tone: 'inactive' },
+                { label: 'RO engineers', count: summary.roEngineers, status: 'all', role: 'RO Engineer', tone: 'engineer' },
+                { label: 'PO engineers', count: summary.poEngineers, status: 'all', role: 'PO Engineer', tone: 'engineer' },
+              ] as const).map(metric => (
+                <button type="button" key={metric.label}
+                  className={`admin-user-metric tone-${metric.tone}`}
+                  aria-pressed={searchTerm.trim() === '' && statusFilter === metric.status && roleFilter === metric.role}
+                  onClick={() => { setSearchTerm(''); setStatusFilter(metric.status); setRoleFilter(metric.role) }}
+                >
+                  <span>{metric.label}</span>
+                  <strong>{metric.count}</strong>
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <>
+            <div style={{ marginBlock: '.5rem' }}>
+              <Link to="/admin-security">Admin Security · Authenticator Setup</Link>
+            </div>
 
-        <section className="user-management-summary-grid">
-          <article className="user-management-summary-card">
-            <span>Total Users</span>
-            <strong>{summary.total}</strong>
-          </article>
-          <article className="user-management-summary-card">
-            <span>Approved</span>
-            <strong>{summary.approved}</strong>
-          </article>
-          <article className="user-management-summary-card">
-            <span>Pending</span>
-            <strong>{summary.pending}</strong>
-          </article>
-          <article className="user-management-summary-card">
-            <span>Inactive</span>
-            <strong>{summary.inactive}</strong>
-          </article>
-          <article className="user-management-summary-card">
-            <span>RO ENGINEER</span>
-            <strong>{summary.roEngineers}</strong>
-          </article>
-          <article className="user-management-summary-card">
-            <span>PO ENGINEER</span>
-            <strong>{summary.poEngineers}</strong>
-          </article>
-        </section>
+            <section className="user-management-summary-grid">
+              <article className="user-management-summary-card">
+                <span>Total Users</span>
+                <strong>{summary.total}</strong>
+              </article>
+              <article className="user-management-summary-card">
+                <span>Approved</span>
+                <strong>{summary.approved}</strong>
+              </article>
+              <article className="user-management-summary-card">
+                <span>Pending</span>
+                <strong>{summary.pending}</strong>
+              </article>
+              <article className="user-management-summary-card">
+                <span>Inactive</span>
+                <strong>{summary.inactive}</strong>
+              </article>
+              <article className="user-management-summary-card">
+                <span>RO ENGINEER</span>
+                <strong>{summary.roEngineers}</strong>
+              </article>
+              <article className="user-management-summary-card">
+                <span>PO ENGINEER</span>
+                <strong>{summary.poEngineers}</strong>
+              </article>
+            </section>
+          </>
+        )}
 
         {error && <div className="user-management-alert error">{error}</div>}
         {success && <div className="user-management-alert success">{success}</div>}
 
         {isDesktopViewport ? (
-          <section
-            className={`user-management-filter-card pm-unified-filter-panel ${
-              filtersOpen ? 'is-open' : ''
-            } ${hasActiveUserFilters ? 'has-active-filters' : ''}`}
-          >
-            <div className="pm-unified-filter-bar">
-              <div className="pm-unified-filter-summary">
-                <span className="pm-unified-filter-icon" aria-hidden="true">
-                  <UserFilterIcon />
-                </span>
-
-                <div className="pm-unified-filter-text">
-                  <p>User Filters</p>
-                  <strong>{userFilterSummary}</strong>
-                </div>
-              </div>
-
-              <div className="pm-unified-filter-actions">
-                <span>
-                  {filteredUsers.length} / {users.length}
-                </span>
-
-                <button
-                  type="button"
-                  className="pm-unified-filter-toggle"
-                  onClick={() => setFiltersOpen((current) => !current)}
-                  aria-expanded={filtersOpen}
-                >
-                  {filtersOpen ? 'Close' : 'Filter'}
-                </button>
-              </div>
+          <section className="admin-user-toolbar" aria-label="User filters">
+            <div className="admin-user-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                <circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4.1 4.1"/>
+              </svg>
+              <input type="search" aria-label="Search users" placeholder="Search name, email, role or AOR"
+                value={searchTerm} onChange={event => setSearchTerm(event.target.value)} />
             </div>
-
-            <div className="pm-unified-filter-body" hidden={!filtersOpen}>
-              <div className="user-management-filter-grid pm-unified-filter-grid">
-                <div className="user-management-filter-field user-management-filter-search">
-                  <label htmlFor="user-search">Search Users</label>
-                  <input
-                    id="user-search"
-                    type="search"
-                    placeholder="Search name, email, role, or AOR"
-                    value={searchTerm}
-                    onChange={(event) => setSearchTerm(event.target.value)}
-                  />
-                </div>
-
-                <div className="user-management-filter-field">
-                  <label htmlFor="role-filter">Role</label>
-                  <select
-                    id="role-filter"
-                    value={
-                      roleFilter === 'all'
-                        ? 'ALL'
-                        : ROLE_OPTIONS.find(
-                            (roleOption) => roleOption.value === roleFilter,
-                          )?.label || roleFilter.toLocaleUpperCase('en-PH')
-                    }
-                    onChange={(event) => {
-                      const selectedRole = event.target.value
-                      setRoleFilter(
-                        selectedRole === 'ALL'
-                          ? 'all'
-                          : normalizeRole(selectedRole),
-                      )
-                    }}
-                  >
-                    <option value="ALL" label="ALL ROLES">
-                      ALL ROLES
-                    </option>
-                    {ROLE_OPTIONS.map((role) => (
-                      <option
-                        key={role.value}
-                        value={role.label}
-                        label={role.label}
-                      >
-                        {role.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="user-management-filter-field">
-                  <label htmlFor="status-filter">Status</label>
-                  <select
-                    id="status-filter"
-                    value={statusFilter}
-                    onChange={(event) =>
-                      setStatusFilter(event.target.value as StatusFilter)
-                    }
-                  >
-                    <option value="all">All Status</option>
-                    <option value="approved">Approved</option>
-                    <option value="pending">Pending</option>
-                    <option value="inactive">Inactive</option>
-                  </select>
-                </div>
-
-                <button
-                  type="button"
-                  className="user-management-filter-reset pm-unified-clear"
-                  onClick={resetUserFilters}
-                  disabled={!hasActiveUserFilters}
-                >
-                  Reset
-                </button>
-              </div>
-            </div>
+            <label className="admin-user-filter">
+              <span>Role</span>
+              <select value={roleFilter} onChange={event => setRoleFilter(event.target.value as RoleFilter)}>
+                <option value="all">All roles</option>
+                {ROLE_OPTIONS.map(role => <option key={role.value} value={role.value}>{role.label}</option>)}
+              </select>
+            </label>
+            <label className="admin-user-filter">
+              <span>Status</span>
+              <select value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
+                <option value="all">All statuses</option>
+                <option value="approved">Approved</option>
+                <option value="pending">Pending</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+            {hasActiveUserFilters && (
+              <button type="button" className="admin-user-reset" onClick={resetUserFilters}>Clear filters</button>
+            )}
+            <button type="button" className="admin-user-refresh" onClick={loadUsers} disabled={loading}>
+              <RefreshIcon /> Refresh
+            </button>
           </section>
         ) : (
           <section className="user-management-filter-card">
@@ -939,6 +887,9 @@ export default function UserManagement() {
           ) : (
             <>
               <div className="user-management-desktop-list">
+                <div className="admin-user-columns" aria-hidden="true">
+                  <span>Account</span><span>Role</span><span>Access / AOR</span><span>Status / Date added</span><span>Actions</span>
+                </div>
                 {filteredUsers.map((item) => {
                   const isCurrentUser = item.id === user?.id
                   const approved = item.approved === true
@@ -948,19 +899,19 @@ export default function UserManagement() {
                   const compactAor = getCompactAorSummary(item, poAssignments, roAssignments)
 
                   return (
-                    <article key={`desktop-${item.id}`} className="user-management-desktop-card">
+                    <article key={`desktop-${item.id}`} className={`user-management-desktop-card ${isCurrentUser ? 'is-current-account' : ''} ${!active ? 'is-inactive-account' : !approved ? 'is-pending-account' : ''}`}>
                       <div className="user-management-desktop-person">
                         <div className="user-management-avatar">
                           {getInitials(item.full_name, item.email)}
                         </div>
                         <div className="user-management-desktop-person-copy">
                           <div className="user-management-desktop-name-line">
-                            <strong>{item.full_name || 'Unnamed User'}</strong>
+                            <strong title={item.full_name || 'Unnamed User'}>{item.full_name || 'Unnamed User'}</strong>
                             {isCurrentUser && (
                               <span className="user-management-current-chip">You</span>
                             )}
                           </div>
-                          <span className="user-management-desktop-email">
+                          <span className="user-management-desktop-email" title={item.email || 'No email'}>
                             {item.email || 'No email'}
                           </span>
                         </div>
@@ -970,6 +921,7 @@ export default function UserManagement() {
                         <span className="user-management-desktop-label">Role</span>
                         <select
                           className="user-management-role-select"
+                          aria-label={`Role for ${item.full_name || item.email || 'user'}`}
                           value={roleLabel(role)}
                           disabled={isCurrentUser || actionLoading === `role-${item.id}`}
                           onChange={(event) =>
@@ -1002,7 +954,7 @@ export default function UserManagement() {
                       <div className="user-management-desktop-state">
                         <span
                           className={`user-management-status ${
-                            approved && active ? 'approved' : 'pending'
+                            !active ? 'inactive' : approved ? 'approved' : 'pending'
                           }`}
                         >
                           {approved && active ? 'Approved' : active ? 'Pending' : 'Inactive'}
@@ -1290,7 +1242,7 @@ export default function UserManagement() {
         </section>
       </div>
 
-      {portalReady ? createPortal(refreshFab, document.body) : refreshFab}
+      {!isDesktopViewport && (portalReady ? createPortal(refreshFab, document.body) : refreshFab)}
 
       {renameUser &&
         createPortal(

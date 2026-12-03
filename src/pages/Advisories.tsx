@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import { supabase } from '../lib/supabase'
 import '../styles/advisories.css'
+import '../styles/adminWorkspaceDesktop.css'
 
 type Advisory = {
   id: string
@@ -16,6 +18,8 @@ type Advisory = {
   created_at: string
   updated_at: string
 }
+
+type AdvisoryStatusFilter = 'All' | 'Live' | 'Scheduled' | 'Ended' | 'Inactive'
 
 type FormState = {
   message: string
@@ -70,10 +74,9 @@ function isAllowedLink(value: string) {
   return value.startsWith('/') && !value.startsWith('//')
 }
 
-function getStatus(item: Advisory) {
+function getStatus(item: Advisory, now = Date.now()): { label: Exclude<AdvisoryStatusFilter, 'All'>; tone: string } {
   if (!item.is_active) return { label: 'Inactive', tone: 'muted' }
 
-  const now = Date.now()
   const start = item.starts_at ? new Date(item.starts_at).getTime() : null
   const end = item.ends_at ? new Date(item.ends_at).getTime() : null
 
@@ -90,6 +93,8 @@ function getStatus(item: Advisory) {
 
 export default function Advisories() {
   const auth = useAuth() as any
+  const isDesktopViewport = useDesktopViewport()
+  const [statusFilter, setStatusFilter] = useState<AdvisoryStatusFilter>('All')
   const [items, setItems] = useState<Advisory[]>([])
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -136,6 +141,14 @@ export default function Advisories() {
     () => items.filter((item) => getStatus(item).label === 'Live').length,
     [items],
   )
+
+  const statusCounts: Record<AdvisoryStatusFilter, number> = { All: items.length, Live: 0, Scheduled: 0, Ended: 0, Inactive: 0 }
+  const statusTime = Date.now()
+  const visibleAdvisories = items.filter(item => {
+    const status = getStatus(item, statusTime).label
+    statusCounts[status]++
+    return !isDesktopViewport || statusFilter === 'All' || statusFilter === status
+  })
 
   const resetForm = () => {
     setEditingId(null)
@@ -271,21 +284,42 @@ export default function Advisories() {
 
   return (
     <main className="advisories-page">
-      <section className="advisories-intro">
-        <div>
-          <span className="advisories-eyebrow">SYSTEM COMMUNICATIONS</span>
-          <h1>Advisories</h1>
-          <p>
-            Post PMS10 banner announcements. Add an optional link when users
-            should be able to click the advisory.
-          </p>
-        </div>
+      {isDesktopViewport ? (
+        <section className="admin-advisory-overview" aria-label="Advisory overview">
+          <div className="admin-workspace-heading">
+            <div>
+              <h2>Announcement workspace</h2>
+              <p>Compose, schedule and manage messages on the PMS10 system banner.</p>
+            </div>
+            <span className={`admin-live-indicator${statusCounts.Live ? '' : ' is-empty'}`}><i aria-hidden="true"/>{statusCounts.Live} live now</span>
+          </div>
+          <nav className="admin-advisory-status-tabs" aria-label="Filter posted advisories">
+            {(['All', 'Live', 'Scheduled', 'Ended', 'Inactive'] as const).map(status => (
+              <button type="button" key={status} aria-pressed={statusFilter === status}
+                className={`admin-advisory-tab tone-${status.toLowerCase()}`}
+                onClick={() => setStatusFilter(status)}>
+                {status === 'All' ? 'All advisories' : status} <span>{statusCounts[status]}</span>
+              </button>
+            ))}
+          </nav>
+        </section>
+      ) : (
+        <section className="advisories-intro">
+          <div>
+            <span className="advisories-eyebrow">SYSTEM COMMUNICATIONS</span>
+            <h1>Advisories</h1>
+            <p>
+              Post PMS10 banner announcements. Add an optional link when users
+              should be able to click the advisory.
+            </p>
+          </div>
 
-        <div className="advisories-live-summary">
-          <strong>{liveCount}</strong>
-          <span>Live now</span>
-        </div>
-      </section>
+          <div className="advisories-live-summary">
+            <strong>{liveCount}</strong>
+            <span>Live now</span>
+          </div>
+        </section>
+      )}
 
       <section className="advisory-editor-card">
         <div className="advisory-card-heading">
@@ -480,21 +514,21 @@ export default function Advisories() {
             <span>MANAGE</span>
             <h2>Posted advisories</h2>
           </div>
-          <span className="advisory-record-count">{items.length} total</span>
+          <span className="advisory-record-count">{isDesktopViewport ? `${visibleAdvisories.length} of ${items.length}` : `${items.length} total`}</span>
         </div>
 
         {loading ? (
           <div className="advisory-empty-state">Loading advisories…</div>
-        ) : items.length === 0 ? (
+        ) : visibleAdvisories.length === 0 ? (
           <div className="advisory-empty-state">
-            No advisories have been posted yet.
+            {items.length === 0 ? 'No advisories have been posted yet.' : `No ${statusFilter.toLowerCase()} advisories.`}
           </div>
         ) : (
           <div className="advisory-records">
-            {items.map((item) => {
-              const status = getStatus(item)
+            {visibleAdvisories.map((item) => {
+              const status = getStatus(item, statusTime)
               return (
-                <article key={item.id} className="advisory-record">
+                <article key={item.id} className={`advisory-record${isDesktopViewport && editingId === item.id ? ' is-editing' : ''}`}>
                   <div className="advisory-record-main">
                     <div className="advisory-record-topline">
                       <span className={`advisory-status ${status.tone}`}>
