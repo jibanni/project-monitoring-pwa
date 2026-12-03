@@ -14,6 +14,7 @@ export type ExplorerProject = {
   year: string
   status: string
   alerts: PortfolioAlert[]
+  hasNadaiDate: boolean
   inspectionAt?: string
 }
 
@@ -23,7 +24,8 @@ export type ExplorerArea = {
   completed: number
 }
 
-type ExplorerMode = 'status' | 'search' | 'areas' | 'alerts'
+type ExplorerMode = 'status' | 'search' | 'areas' | 'alerts' | 'missingNadai'
+export type ExplorerSelection = { mode: 'status'; status: string } | { mode: 'missingNadai' }
 
 type Props = {
   source: 'official' | 'onsite'
@@ -33,8 +35,9 @@ type Props = {
   projects: ExplorerProject[]
   highRiskCount: number
   areas: ExplorerArea[]
-  statusSelection: string | null
-  onClearStatus: () => void
+  selection: ExplorerSelection | null
+  onClearSelection: () => void
+  showMissingNadaiLink: boolean
   onArea: (area: string) => void
 }
 
@@ -74,12 +77,14 @@ export default function ExecutivePortfolioExplorer({
   projects,
   highRiskCount,
   areas,
-  statusSelection,
-  onClearStatus,
+  selection,
+  onClearSelection,
+  showMissingNadaiLink,
   onArea,
 }: Props) {
   const navigate = useNavigate()
   const [mode, setMode] = useState<ExplorerMode | null>(null)
+  const statusSelection = selection?.mode === 'status' ? selection.status : null
   const [isClosing, setIsClosing] = useState(false)
   const [query, setQuery] = useState('')
   const [alertKey, setAlertKey] = useState<PortfolioAlertKey | 'all'>('all')
@@ -104,11 +109,13 @@ export default function ExecutivePortfolioExplorer({
   }, [projects, source])
 
   useEffect(() => {
-    if (statusSelection) {
+    if (selection) {
       setIsClosing(false)
-      setMode('status')
+      setQuery('')
+      setVisible(MAX_PROJECT_ROWS)
+      setMode(selection.mode)
     }
-  }, [statusSelection])
+  }, [selection])
 
   useEffect(() => {
     if (!mode) return
@@ -122,7 +129,7 @@ export default function ExecutivePortfolioExplorer({
     }
     document.addEventListener('keydown', onEscape)
     return () => document.removeEventListener('keydown', onEscape)
-  }, [mode, onClearStatus])
+  }, [mode, onClearSelection])
 
   useEffect(() => {
     if (mode === 'search') searchRef.current?.focus()
@@ -135,7 +142,7 @@ export default function ExecutivePortfolioExplorer({
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const timer = window.setTimeout(() => {
       setMode(null)
-      onClearStatus()
+      onClearSelection()
       setQuery('')
       setAlertKey('all')
       setIsClosing(false)
@@ -145,7 +152,7 @@ export default function ExecutivePortfolioExplorer({
     }, prefersReducedMotion ? 0 : 340)
 
     return () => window.clearTimeout(timer)
-  }, [isClosing, onClearStatus])
+  }, [isClosing, onClearSelection])
 
   const alerts = useMemo(() => {
     const seen = new Set<string>()
@@ -161,6 +168,7 @@ export default function ExecutivePortfolioExplorer({
   const scopeProjects = useMemo(() => {
     const text = query.trim().toLowerCase()
     return projects.filter((project) => {
+      if (mode === 'missingNadai' && project.hasNadaiDate) return false
       if (mode === 'status' && statusSelection && project.status !== statusSelection) return false
       if (mode === 'alerts' && (alertKey === 'all' ? !project.alerts.length : !project.alerts.some((item) => item.key === alertKey))) return false
       if (text && ![project.title, project.code].some((value) => value.toLowerCase().includes(text))) return false
@@ -176,14 +184,16 @@ export default function ExecutivePortfolioExplorer({
   const open = (nextMode: ExplorerMode) => {
     pendingAreaRef.current = null
     setIsClosing(false)
-    onClearStatus()
+    onClearSelection()
     setQuery('')
     setAlertKey('all')
     setVisible(MAX_PROJECT_ROWS)
     setMode(nextMode)
   }
 
-  const modeTitle = mode === 'status' ? statusSelection || 'Project Status'
+  const missingNadaiCount = projects.filter((project) => !project.hasNadaiDate).length
+  const modeTitle = mode === 'missingNadai' ? 'Projects without recorded NADAI'
+    : mode === 'status' ? statusSelection || 'Project Status'
     : mode === 'search' ? 'Project Search'
       : mode === 'areas' ? 'Province & HUC Comparison'
         : 'Monitoring Alerts'
@@ -210,6 +220,11 @@ export default function ExecutivePortfolioExplorer({
         <nav className="exec-insights-links" aria-label="Dashboard analysis">
           <button type="button" onClick={() => open('search')}>Search Projects</button>
           {areas.length > 1 && <button type="button" onClick={() => open('areas')}>Compare Areas</button>}
+          {showMissingNadaiLink && missingNadaiCount > 0 && (
+            <button type="button" title="Review projects with no recorded NADAI date" onClick={() => open('missingNadai')}>
+              Missing NADAI <span>{NUMBER.format(missingNadaiCount)}</span>
+            </button>
+          )}
           <button type="button" title="High Risk projects plus additional monitoring concerns" onClick={() => open('alerts')}>
             Monitoring Alerts <span aria-label={NUMBER.format(alerts.unique) + ' projects with alerts'}>{NUMBER.format(alerts.unique)}</span>
           </button>
@@ -286,9 +301,12 @@ export default function ExecutivePortfolioExplorer({
             ) : (
               <>
                 <p className="exec-insights-results-count">
-                  {NUMBER.format(scopeProjects.length)} {mode === 'alerts' ? 'projects with selected concerns' : 'matching projects'}
+                  {NUMBER.format(scopeProjects.length)} {mode === 'alerts' ? 'projects with selected concerns' : mode === 'missingNadai' ? 'projects with no recorded NADAI date' : 'matching projects'}
                   {mode === 'alerts' && <span> · {alertKey === 'all' && !query.trim() ? `Includes ${NUMBER.format(highRiskCount)} High Risk projects. ` : ''}Counts are unique projects; reasons may overlap.</span>}
                 </p>
+                {mode === 'missingNadai' && <p className="exec-insights-nadai-note">
+                  These projects are excluded from the fund-download-year breakdown because no usable NADAI date is recorded. A missing date does not prove that funds have not been downloaded. Verify against the original SubayBAYAN record before changing project information.
+                </p>}
                 <div className="exec-insights-table-scroll">
                   <table className="exec-insights-table">
                     <thead>
@@ -297,6 +315,7 @@ export default function ExecutivePortfolioExplorer({
                         <th>LGU / Area</th>
                         <th>FY</th>
                         <th>{mode === 'alerts' ? 'Monitoring concern' : 'Status'}</th>
+                        {mode === 'missingNadai' && <th>NADAI date</th>}
                         <th/>
                       </tr>
                     </thead>
@@ -317,6 +336,7 @@ export default function ExecutivePortfolioExplorer({
                                 <small>{alert.evidence}</small>
                               </div>)
                             : project.status}</td>
+                          {mode === 'missingNadai' && <td className="exec-insights-nadai-empty-date">Not recorded</td>}
                           <td><button disabled={!project.id} type="button" onClick={() => {
                             if (!project.id) return
                             close()
@@ -332,7 +352,7 @@ export default function ExecutivePortfolioExplorer({
                   Show more projects ({NUMBER.format(scopeProjects.length - visible)} remaining)
                 </button>}
                 {mode === 'alerts' && <p className="exec-insights-footnote">
-                  Every expired prevailing contract on a non-completed project is High Risk. Negative slippage requires a documented variance of at least 15 percentage points behind target. “No recent update” means no PMS record modification within 30 days for Official or no inspection within 30 days for Actual On-Site; it does not prove a portal record is outdated.
+                  Every expired prevailing contract on a non-completed project is High Risk. Negative slippage is 15% or more behind target (target minus accomplishment). “No recent update” means no PMS record modification within 30 days for Official or no inspection within 30 days for Actual On-Site; it does not prove a portal record is outdated.
                 </p>}
               </>
             )}

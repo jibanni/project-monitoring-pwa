@@ -8,7 +8,8 @@ test('expired prevailing contracts override monthly/inspection tags, but complet
   try {
     const { getPmsRiskLevel } = await server.ssrLoadModule('/src/utils/projectStatus.ts')
     const { getContractExpirationInfo } = await server.ssrLoadModule('/src/utils/projectVariance.ts')
-    const { getPmsHighRiskCauses } = await server.ssrLoadModule('/src/utils/highRiskReasons.ts')
+    const { getPmsHighRiskCauses, HIGH_RISK_CAUSE_META } = await server.ssrLoadModule('/src/utils/highRiskReasons.ts')
+    assert.equal(HIGH_RISK_CAUSE_META.slippage.label, 'Negative Slippage (≥ 15%)')
     const { getExecutiveMonitoringAlerts } = await server.ssrLoadModule('/src/utils/executiveMonitoringAlerts.ts')
     const official = { id: 'official', subaybayan_project_code: 'SBDP-1', status: 'Ongoing', physical_accomplishment: 90, target_physical_accomplishment: 63, risk_level: 'None', subay_source_risk_details_raw: '1). High Risk 2). Ahead', subay_source_slippage_raw: '1). -20 2). 27', updated_at: '2026-12-03', contract_expiration_date: '2001-01-01' }
     const actual = { ...official, id: 'actual', pms10_progress_source: 'onsite', risk_level: 'Low', last_inspection_date: '2026-12-03' }

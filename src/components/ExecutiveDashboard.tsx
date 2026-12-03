@@ -10,7 +10,7 @@ import { getPmsHighRiskCauses, HIGH_RISK_CAUSE_META, type HighRiskCauseKey } fro
 import { getExecutiveMonitoringAlerts } from '../utils/executiveMonitoringAlerts'
 import NetworkBackdrop from './NetworkBackdrop'
 import pms10ExecutiveWordmark from '../assets/pms10-geospatial-wordmark-on-light.svg'
-import ExecutivePortfolioExplorer, { type ExplorerProject, type ExplorerArea } from './ExecutivePortfolioExplorer'
+import ExecutivePortfolioExplorer, { type ExplorerProject, type ExplorerArea, type ExplorerSelection } from './ExecutivePortfolioExplorer'
 import { isProjectEligibleForAggregatePerformance } from '../utils/projectMetricEligibility'
 import '../styles/executiveDashboardExport.css'
 import '../styles/executiveDashboardOriginalPolish.css'
@@ -786,8 +786,8 @@ export default function ExecutiveDashboard({
   const [nadaiDrilldown, setNadaiDrilldown] = useState<NadaiDrilldown | null>(null)
   const [showAttentionReasons, setShowAttentionReasons] = useState(false)
   const [selectedHighRiskCause, setSelectedHighRiskCause] = useState<HighRiskCauseKey | null>(null)
-  const [selectedExplorerStatus, setSelectedExplorerStatus] = useState<string | null>(null)
-  const clearExplorerStatus = useCallback(() => setSelectedExplorerStatus(null), [])
+  const [explorerSelection, setExplorerSelection] = useState<ExplorerSelection | null>(null)
+  const clearExplorerSelection = useCallback(() => setExplorerSelection(null), [])
   const [officialImportBatchAt, setOfficialImportBatchAt] = useState<string | null>(null)
   const [officialImportChecked, setOfficialImportChecked] = useState(false)
 
@@ -991,6 +991,7 @@ export default function ExecutiveDashboard({
         year: projectFundingYear(project),
         status,
         alerts,
+        hasNadaiDate: Boolean(fundDownloadDate(project)),
         inspectionAt: dataSource === 'onsite' ? textValue(project.last_inspection_date) : undefined,
       }
     })
@@ -1111,6 +1112,8 @@ export default function ExecutiveDashboard({
     () => scopedProjects.filter((project) => Boolean(fundDownloadDate(project))),
     [scopedProjects],
   )
+
+  const missingNadaiCount = scopedProjects.length - nadaiProjects.length
 
   const nadaiYearAnalysis = useMemo(() => {
     const DAY_MS = 24 * 60 * 60 * 1000
@@ -1630,8 +1633,9 @@ export default function ExecutiveDashboard({
                     projects={explorerProjects}
                     highRiskCount={highRiskProjects.length}
                     areas={explorerAreaRows}
-                    statusSelection={selectedExplorerStatus}
-                    onClearStatus={clearExplorerStatus}
+                    selection={explorerSelection}
+                    onClearSelection={clearExplorerSelection}
+                    showMissingNadaiLink={isAllFundingYears}
                     onArea={(area) => {
                       const index = provinceOptions.indexOf(area)
                       if (index >= 0) goToAreaIndex(index)
@@ -1644,7 +1648,7 @@ export default function ExecutiveDashboard({
                 totalProjects={scopedProjects.length}
                 statusData={statusData}
                 interactive={isDesktopExplorer}
-                onStatusSelect={setSelectedExplorerStatus}
+                onStatusSelect={(status) => setExplorerSelection({ mode: 'status', status })}
               />
             </article>
 
@@ -1656,9 +1660,18 @@ export default function ExecutiveDashboard({
                   <strong>
                     {formatCount(nadaiProjects.length)} of {formatCount(scopedProjects.length)} projects with NADAI
                   </strong>
-                  <span>
-                    {formatCount(Math.max(0, scopedProjects.length - nadaiProjects.length))} projects without NADAI
-                  </span>
+                  {isDesktopExplorer && missingNadaiCount > 0 ? (
+                    <button
+                      type="button"
+                      className="exec-nadai-missing-link"
+                      title="Review projects with no recorded NADAI date"
+                      onClick={() => setExplorerSelection({ mode: 'missingNadai' })}
+                    >
+                      {formatCount(missingNadaiCount)} projects without recorded NADAI <span aria-hidden="true">→</span>
+                    </button>
+                  ) : (
+                    <span>{formatCount(missingNadaiCount)} projects without NADAI</span>
+                  )}
                 </div>
               </div>
 

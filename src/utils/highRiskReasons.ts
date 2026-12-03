@@ -15,7 +15,7 @@ export type HighRiskCause = {
 export const HIGH_RISK_CAUSE_META: Record<HighRiskCauseKey, { label: string; color: string }> = {
   expired: { label: 'Expired Contract', color: '#dc2626' },
   criticalStatus: { label: 'Suspended / Cancelled / Terminated', color: '#991b1b' },
-  slippage: { label: 'Negative Slippage (≥ 15 pp)', color: '#e87912' },
+  slippage: { label: 'Negative Slippage (≥ 15%)', color: '#e87912' },
   other: { label: 'Other / Unspecified', color: '#64748b' },
 }
 

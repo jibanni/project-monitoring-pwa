@@ -33,3 +33,35 @@ test('executive typography de-emphasizes explanations and legends while preservi
   assert.match(css, /\.exec25-status-legend-name,[^}]*font-weight: 500 !important;/)
   assert.match(css, /\.exec21-nadai-year-label strong\) \{\s*font-weight: 650 !important;/)
 })
+
+test('executive identity title matches the wordmark optical size and weight', () => {
+  const css = read('src/styles/executiveDashboardFlatWorkspace.css')
+  assert.match(css, /--exec-brand-size: clamp\(16px, 1\.25vw, 24px\)/)
+  assert.match(css, /\.exec-brand-title \{[^}]*font-size: var\(--exec-brand-size\) !important;[^}]*font-weight: 850 !important;/)
+  assert.match(css, /\.exec-brand-wordmark \{[^}]*height: calc\(var\(--exec-brand-size\) \* \.75\) !important;/)
+  assert.match(css, /\.exec-brand-title-text \{[^}]*font-size: inherit !important;[^}]*font-weight: inherit !important;/)
+})
+
+test('NADAI review uses the same scoped data and date test as the coverage count', () => {
+  const dashboard = read('src/components/ExecutiveDashboard.tsx')
+  const explorer = read('src/components/ExecutivePortfolioExplorer.tsx')
+  assert.match(dashboard, /hasNadaiDate: Boolean\(fundDownloadDate\(project\)\)/)
+  assert.match(dashboard, /scopedProjects\.filter\(\(project\) => Boolean\(fundDownloadDate\(project\)\)\)/)
+  assert.match(dashboard, /missingNadaiCount = scopedProjects\.length - nadaiProjects\.length/)
+  assert.match(dashboard, /isDesktopExplorer && missingNadaiCount > 0/)
+  assert.match(dashboard, /projects=\{explorerProjects\}/)
+  assert.match(dashboard, /showMissingNadaiLink=\{isAllFundingYears\}/)
+  assert.match(explorer, /if \(mode === 'missingNadai' && project\.hasNadaiDate\) return false/)
+  assert.match(explorer, /A missing date does not prove that funds have not been downloaded/)
+  assert.match(explorer, /Not recorded<\/td>/)
+})
+
+test('drawer scrim fades independently of its slide and preserves reduced motion', () => {
+  const css = read('src/styles/executivePortfolioExplorer.css')
+  const explorer = read('src/components/ExecutivePortfolioExplorer.tsx')
+  assert.match(css, /\.exec-insights-overlay::before \{[^}]*backdrop-filter: blur\(5px\)[^}]*animation: execInsightsBackdropIn 420ms/)
+  assert.match(css, /\.exec-insights-overlay\.is-closing::before \{\s*animation: execInsightsBackdropOut 340ms/)
+  assert.match(css, /\.exec-insights-overlay\.is-closing \.exec-insights-drawer-shell \{\s*animation: execInsightsDrawerOut 340ms/)
+  assert.match(explorer, /prefersReducedMotion \? 0 : 340/)
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.exec-insights-overlay::before,[^}]*animation: none !important/)
+})

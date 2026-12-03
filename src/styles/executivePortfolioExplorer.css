@@ -104,20 +104,33 @@
   inset: 0;
   display: flex;
   justify-content: flex-end;
-  background: rgba(12, 31, 56, .28);
-  -webkit-backdrop-filter: blur(10px) saturate(115%);
-  backdrop-filter: blur(10px) saturate(115%);
-  animation: execInsightsBackdropIn 360ms ease-out both;
+  isolation: isolate;
+  overflow: clip;
+}
+
+/* Fade the frosted scrim separately; the drawer remains crisp while
+   moving. A lighter tint and fixed modest blur keep the dashboard visible. */
+.exec-insights-overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: rgba(12, 31, 56, .14);
+  -webkit-backdrop-filter: blur(5px) saturate(105%);
+  backdrop-filter: blur(5px) saturate(105%);
+  animation: execInsightsBackdropIn 420ms cubic-bezier(.22, .7, .3, 1) both;
 }
 
 .exec-insights-drawer-shell {
   position: relative;
+  z-index: 1;
   flex: 0 0 auto;
   width: min(940px, 96vw);
   height: 100%;
   isolation: isolate;
-  animation: execInsightsDrawerIn 460ms cubic-bezier(.22, 1, .36, 1) both;
-  will-change: transform, opacity;
+  animation: execInsightsDrawerIn 420ms cubic-bezier(.22, .8, .28, 1) both;
+  will-change: transform;
 }
 
 /* Feathered, blurred left edge — macOS Control Center-inspired.
@@ -128,18 +141,18 @@
   z-index: 0;
   top: 0;
   bottom: 0;
-  left: -38px;
-  width: 40px;
+  left: -64px;
+  width: 66px;
   pointer-events: none;
   background: linear-gradient(90deg,
     rgba(239, 247, 255, 0) 0%,
-    rgba(239, 247, 255, .18) 25%,
-    rgba(247, 251, 255, .62) 72%,
-    rgba(250, 253, 255, .94) 100%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
+    rgba(239, 247, 255, .10) 28%,
+    rgba(247, 251, 255, .37) 70%,
+    rgba(250, 253, 255, .80) 100%);
+  -webkit-backdrop-filter: blur(8px) saturate(110%);
+  backdrop-filter: blur(8px) saturate(110%);
+  -webkit-mask-image: linear-gradient(90deg, transparent, rgba(0,0,0,.40) 40%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent, rgba(0,0,0,.40) 40%, #000 100%);
 }
 
 .exec-insights-drawer {
@@ -152,23 +165,24 @@
   height: 100%;
   overflow: hidden;
   padding: 0;
-  background: rgba(250, 253, 255, .95);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
-  backdrop-filter: blur(22px) saturate(145%);
-  border-left: 1px solid rgba(230, 239, 249, .38);
+  background: #fafdff;
+  border-left: 1px solid rgba(230, 239, 249, .65);
   border-radius: 0 !important;
-  box-shadow: -18px 0 48px rgba(9, 40, 75, .13);
+  box-shadow: -8px 0 32px rgba(9, 40, 75, .09);
   color: #193550;
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
 .exec-insights-overlay.is-closing {
-  animation: execInsightsBackdropOut 320ms ease-in both;
   pointer-events: none;
 }
 
+.exec-insights-overlay.is-closing::before {
+  animation: execInsightsBackdropOut 340ms cubic-bezier(.4, 0, .65, 1) both;
+}
+
 .exec-insights-overlay.is-closing .exec-insights-drawer-shell {
-  animation: execInsightsDrawerOut 340ms cubic-bezier(.45, 0, .9, .55) both;
+  animation: execInsightsDrawerOut 340ms cubic-bezier(.4, 0, .7, 1) both;
 }
 
 @keyframes execInsightsBackdropIn {
@@ -182,13 +196,13 @@
 }
 
 @keyframes execInsightsDrawerIn {
-  from { opacity: .9; transform: translate3d(101%, 0, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+  from { transform: translate3d(calc(100% + 66px), 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
 }
 
 @keyframes execInsightsDrawerOut {
-  from { opacity: 1; transform: translate3d(0, 0, 0); }
-  to { opacity: .9; transform: translate3d(101%, 0, 0); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(100% + 66px), 0, 0); }
 }
 
 .exec-insights-drawer * { box-sizing: border-box; }
@@ -400,6 +414,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .exec-insights-overlay,
+  .exec-insights-overlay::before,
   .exec-insights-overlay .exec-insights-drawer-shell {
     animation: none !important;
   }
@@ -433,5 +448,48 @@
   .exec13-shell .exec13-main:not(.exec22-status-only) .exec-insights-links button {
     padding-inline: 6px !important;
     font-size: 10.5px !important;
+  }
+}
+
+/* NADAI coverage opens a focused view of the same scoped project set. */
+@media (min-width: 1024px) {
+  .exec13-shell .exec2516-nadai-coverage .exec-nadai-missing-link {
+    appearance: none;
+    border: 0;
+    padding: 2px 0;
+    background: transparent;
+    color: #174d82;
+    font: inherit;
+    font-size: clamp(10px, .72vw, 12px);
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: right;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .exec13-shell .exec2516-nadai-coverage .exec-nadai-missing-link span {
+    color: inherit !important;
+    font-weight: inherit !important;
+  }
+  .exec13-shell .exec2516-nadai-coverage .exec-nadai-missing-link:hover {
+    color: #073463;
+  }
+  .exec13-shell .exec2516-nadai-coverage .exec-nadai-missing-link:focus-visible {
+    outline: 2px solid #d7a14c;
+    outline-offset: 3px;
+  }
+  .exec-insights-nadai-note {
+    margin: 0;
+    padding: 10px 28px;
+    background: #edf4fa;
+    border-bottom: 1px solid #d8e3ed;
+    color: #3b5874;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .exec-insights-table td.exec-insights-nadai-empty-date {
+    color: #946323;
+    white-space: nowrap;
   }
 }

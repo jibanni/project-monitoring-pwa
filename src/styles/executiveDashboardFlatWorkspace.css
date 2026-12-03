@@ -31,21 +31,26 @@
   /* The original PMS10 monogram geometry, with navy for a light header. */
   html body #root .pms-dashboard-view-stage.is-executive .exec13-brand .exec-brand-title {
     display: flex;
+    --exec-brand-size: clamp(16px, 1.25vw, 24px);
     flex-wrap: wrap;
     align-items: center;
     column-gap: 7px;
     row-gap: 3px;
     min-width: 0;
     margin: 0;
-    line-height: 1.15 !important;
-    font-weight: 600 !important;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
+    font-size: var(--exec-brand-size) !important;
+    line-height: 1.05 !important;
+    font-weight: 850 !important;
   }
 
   html body #root .pms-dashboard-view-stage.is-executive .exec13-brand .exec-brand-wordmark {
     display: block;
-    width: 78px !important;
-    height: 18px !important;
-    flex: 0 0 78px !important;
+    /* An 18px tall vector cap matches the 24px Inter title optically.
+       Scale both pieces proportionately on narrower desktop headers. */
+    width: calc(var(--exec-brand-size) * 3.25) !important;
+    height: calc(var(--exec-brand-size) * .75) !important;
+    flex: 0 0 auto !important;
     max-width: 100%;
     object-fit: contain;
     margin: 0 !important;
@@ -53,9 +58,11 @@
 
   html body #root .pms-dashboard-view-stage.is-executive .exec13-brand .exec-brand-title-text {
     color: #0b376c !important;
-    font-size: clamp(13px, .88vw, 16px) !important;
-    font-weight: 600 !important;
-    line-height: 1.15 !important;
+    font-family: inherit !important;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    letter-spacing: -.035em !important;
+    line-height: inherit !important;
     white-space: nowrap;
     margin: 0 !important;
   }
