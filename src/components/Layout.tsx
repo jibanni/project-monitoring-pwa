@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import AdvisoryTicker from './AdvisoryTicker'
+import NetworkBackdrop from './NetworkBackdrop'
 import { preloadRoute, scheduleRoutePreloads } from '../lib/routePreload'
 import { initializeSharedProjects, refreshSharedProjects } from '../lib/projectDataCache'
 import {
@@ -870,6 +871,7 @@ export default function Layout({ children }: LayoutProps) {
       style={shellStyle}
       aria-label="Desktop navigation"
     >
+      {isDesktopViewport && <NetworkBackdrop variant="sidebar" />}
       <div className="app-sidebar-brand-row">
         <NavLink
           to="/dashboard"

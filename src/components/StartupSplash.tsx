@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import { useDesktopViewport } from '../hooks/useDesktopViewport'
+import NetworkBackdrop from './NetworkBackdrop'
 import '../styles/startupSplash.css'
 
 type StartupSplashProps = {
@@ -9,6 +11,8 @@ type StartupSplashProps = {
 export default function StartupSplash({
   message = 'Preparing your dashboard…',
 }: StartupSplashProps) {
+  const isDesktopViewport = useDesktopViewport()
+
   useEffect(() => {
     if (typeof document === 'undefined') return
 
@@ -26,6 +30,7 @@ export default function StartupSplash({
     <main className="pms-startup-splash" role="status" aria-live="polite">
       <div className="pms-startup-glow pms-startup-glow-one" aria-hidden="true" />
       <div className="pms-startup-glow pms-startup-glow-two" aria-hidden="true" />
+      {isDesktopViewport && <NetworkBackdrop variant="splash" />}
 
       <section className="pms-startup-brand">
         <div className="pms-startup-logo-stage" aria-hidden="true">

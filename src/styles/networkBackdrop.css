@@ -1,0 +1,33 @@
+/* Decorative only. Keep navigation, brand and loading content in front.
+   The mobile UI remains unchanged. */
+.pms-network-backdrop { display: none; }
+
+@media (min-width: 1024px) {
+  .pms-network-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  html body #root .app-desktop-sidebar {
+    isolation: isolate;
+  }
+
+  html body #root .app-desktop-sidebar > :not(.pms-network-backdrop) {
+    z-index: 1;
+  }
+
+  .app-desktop-sidebar > .pms-network-backdrop {
+    /* Stronger network in the central open space, restrained near text. */
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,.5), rgba(0,0,0,.55) 50%, #000 69%, #000 88%, rgba(0,0,0,.48));
+  }
+
+  .pms-startup-splash > .pms-network-backdrop {
+    z-index: 1;
+    mask-image: radial-gradient(ellipse at center, rgba(0,0,0,.35) 0%, rgba(0,0,0,.65) 35%, #000 72%);
+  }
+}
