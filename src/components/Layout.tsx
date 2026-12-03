@@ -16,6 +16,7 @@ import {
   saveRouteScroll,
   type PmsNavigationSection,
 } from '../lib/navigationMemory'
+import pms10Wordmark from '../assets/pms10-geospatial-wordmark.svg'
 import '../styles/layout.css'
 import '../styles/sidebarFooterDesktopPolish.css'
 import '../styles/sidebarBrandingPolish.css'
@@ -882,7 +883,7 @@ export default function Layout({ children }: LayoutProps) {
             <img src="/dilg-logo.png" alt="" className="app-sidebar-logo" />
           </span>
           <span className="app-sidebar-brand-copy">
-            <strong>PMS<span className="app-sidebar-brand-ten">10</span></strong>
+            <img className="app-sidebar-wordmark" src={pms10Wordmark} alt="PMS10" />
             <span className="app-sidebar-brand-subtitle">Project Monitoring System</span>
           </span>
         </NavLink>
