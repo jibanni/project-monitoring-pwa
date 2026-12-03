@@ -395,6 +395,8 @@ export default function Layout({ children }: LayoutProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const headerRef = useRef<HTMLElement | null>(null)
+  const desktopNavRef = useRef<HTMLElement | null>(null)
+  const desktopHighlightRef = useRef<HTMLSpanElement | null>(null)
   const logoutDialogRef = useRef<HTMLDialogElement>(null)
   const lastMobilePointerNavRef = useRef<{ path: string; at: number } | null>(null)
   const mobileViewportBaselineRef = useRef(0)
@@ -873,6 +875,57 @@ export default function Layout({ children }: LayoutProps) {
     mobileNavItems.findIndex((item) => isItemActive(item)),
   )
 
+  const activeDesktopKey = visibleNavItems.find((item) => isItemActive(item))?.key
+
+  // One persistent indicator follows the active route, including history navigation.
+  // Measure in the scrollable nav's content coordinates so it stays aligned when
+  // the sidebar is collapsed, resized, or scrolled.
+  useLayoutEffect(() => {
+    const nav = desktopNavRef.current
+    const highlight = desktopHighlightRef.current
+    if (!nav || !highlight) return
+
+    if (!isDesktopViewport || !activeDesktopKey) {
+      delete nav.dataset.highlightReady
+      return
+    }
+
+    const activeLink = nav.querySelector<HTMLElement>(`[data-sidebar-key="${activeDesktopKey}"]`)
+    if (!activeLink) {
+      delete nav.dataset.highlightReady
+      return
+    }
+
+    const alignHighlight = () => {
+      const container = nav.getBoundingClientRect()
+      const link = activeLink.getBoundingClientRect()
+      if (!link.width || !link.height) {
+        delete nav.dataset.highlightReady
+        return
+      }
+      const x = link.left - container.left - nav.clientLeft + nav.scrollLeft
+      const y = link.top - container.top - nav.clientTop + nav.scrollTop
+      highlight.style.width = `${link.width}px`
+      highlight.style.height = `${link.height}px`
+      highlight.style.transform = `translate3d(${x}px, ${y}px, 0)`
+      nav.dataset.highlightReady = 'true'
+    }
+
+    alignHighlight()
+    const observer = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(alignHighlight)
+      : null
+    observer?.observe(nav)
+    nav.querySelectorAll('.app-sidebar-nav-group, .app-sidebar-link').forEach((element) => {
+      observer?.observe(element)
+    })
+    window.addEventListener('resize', alignHighlight)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', alignHighlight)
+    }
+  }, [activeDesktopKey, isDesktopViewport, desktopSidebarCollapsed, visibleNavItems])
+
   const appDesktopSidebar = (
     <aside
       className={[
@@ -916,7 +969,8 @@ export default function Layout({ children }: LayoutProps) {
         </button>
       </div>
 
-      <nav className="app-sidebar-nav" aria-label="PMS10 workspace">
+      <nav ref={desktopNavRef} className="app-sidebar-nav" aria-label="PMS10 workspace">
+        <span ref={desktopHighlightRef} className="app-sidebar-sliding-highlight" aria-hidden="true" />
         {DESKTOP_NAV_GROUPS.map(({ label, itemKeys }) => {
           const items = visibleNavItems.filter((item) => itemKeys.includes(item.key))
           if (items.length === 0) return null
@@ -931,6 +985,7 @@ export default function Layout({ children }: LayoutProps) {
                 return (
                   <NavLink
                     key={item.key}
+                    data-sidebar-key={item.key}
                     to={destination}
                     end={item.key === 'dashboard' || item.key === 'projects'}
                     className={['app-sidebar-link', active ? 'active' : '']
@@ -1123,6 +1178,10 @@ export default function Layout({ children }: LayoutProps) {
           >
             A
           </button>
+          <span className="pms10-floating-switch-caption" aria-hidden="true">
+            <span>S - SubayBAYAN</span>
+            <span>A - Actual</span>
+          </span>
         </nav>
       )}
       {location.pathname === '/dashboard' && !allowsActual && <span className="pms10-official-source-label" title="Only official SubayBAYAN data is available for this account">SubayBAYAN</span>}
@@ -1163,6 +1222,10 @@ export default function Layout({ children }: LayoutProps) {
         >
           D
         </button>
+        <span className="pms10-floating-switch-caption" aria-hidden="true">
+          <span>E - Executive</span>
+          <span>D - Dashboard</span>
+        </span>
       </nav>
       {showInspectionFollowUps ? (
         <Suspense fallback={null}>

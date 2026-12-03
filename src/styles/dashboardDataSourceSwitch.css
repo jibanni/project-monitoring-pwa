@@ -68,3 +68,30 @@
 @media (prefers-reduced-motion: reduce) {
   .pms10-floating-data-source__thumb { transition: none !important; }
 }
+
+/* Quiet two-line legends underneath each existing desktop switch. */
+@media (min-width: 1024px) {
+  body > .pms10-floating-view-switch > nav > .pms10-floating-switch-caption {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    width: 100%;
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    font-size: 8.5px !important;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: 0;
+    color: #536b85;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  body > .pms10-floating-view-switch .pms10-floating-switch-caption > span {
+    display: block;
+    font-size: inherit !important;
+    line-height: inherit;
+    color: inherit;
+  }
+}
