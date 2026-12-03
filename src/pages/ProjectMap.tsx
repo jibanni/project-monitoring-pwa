@@ -1259,8 +1259,6 @@ export default function ProjectMap() {
     }
   }) : [], [filteredProjects, gpsReviews, updateMap, auth, isDesktopViewport])
 
-  const desktopGpsReviewCount = desktopRows.filter(project => project.gps.needsReview).length
-  const desktopAlertCount = desktopRows.filter(project => project.alerts.length > 0).length
 
   const hasActiveFilters =
     !selectedProjectMode &&
@@ -1435,6 +1433,158 @@ export default function ProjectMap() {
     />
   ) : null
 
+  const mapFilterPanel = selectedProjectMode ? (
+    <section className="pm-map-selected-card">
+      <div>
+        <span>Selected Project Map</span>
+        <strong>{selectedProject?.project_name || 'Selected project not found'}</strong>
+        <p>{selectedProject ? getProjectLocation(selectedProject) : 'The selected project may have been deleted, is not available, or is outside your assigned AOR.'}</p>
+      </div>
+
+      <button type="button" onClick={() => navigate('/map')}>
+        Show All GIS Records
+      </button>
+    </section>
+  ) : (
+    <section
+      className={`pm-map-filter-card pm-unified-filter-panel ${
+        showFilters ? 'is-open' : ''
+      } ${hasActiveFilters ? 'has-active-filters' : ''}`}
+      aria-label="GIS Map filters"
+    >
+      <div className="pm-unified-filter-bar">
+        <div className="pm-unified-filter-summary">
+          <span className="pm-unified-filter-icon" aria-hidden="true">
+            <FilterIcon />
+          </span>
+
+          <div className="pm-unified-filter-text">
+            <p>Map filters</p>
+            <strong>
+              {[
+                searchTerm.trim() ? `Search: ${searchTerm.trim()}` : '',
+                programFilters.length
+                  ? `Programs: ${programFilters.join(', ')}`
+                  : '',
+                fundingYearFilters.length
+                  ? `Funding Years: ${fundingYearFilters.join(', ')}`
+                  : '',
+                provinceFilter !== 'All' ? provinceFilter : '',
+                municipalityFilter !== 'All' ? municipalityFilter : '',
+                statusFilter !== 'All' ? statusFilter : '',
+                riskFilter !== 'All' ? riskFilter : '',
+              ]
+                .filter(Boolean)
+                .join(' · ') || 'All mapped projects'}
+            </strong>
+          </div>
+        </div>
+
+        <div className="pm-unified-filter-actions">
+          <span>
+            {displayedProjects.length} / {filteredProjects.length}
+          </span>
+
+          <button
+            type="button"
+            className="pm-unified-filter-toggle"
+            onClick={() => setShowFilters((current) => !current)}
+            aria-expanded={showFilters}
+          >
+            {showFilters ? 'Hide' : 'Filter'}
+          </button>
+        </div>
+      </div>
+
+      <div className="pm-unified-filter-body" hidden={!showFilters}>
+        <label className="pm-unified-search-field">
+          <SearchIcon />
+          <input
+            type="search"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder="Search project, LGU, FY, program..."
+            aria-label="Search mapped projects"
+          />
+        </label>
+
+        <div className="pm-map-filter-grid pm-unified-filter-grid">
+          <SingleSelectFilter
+            label="Province/HUC"
+            value={provinceFilter}
+            options={filterOptions.provinces.map((province) => ({
+              value: province,
+              label:
+                province === 'All'
+                  ? 'All Provinces/HUCs'
+                  : province,
+            }))}
+            onChange={(value) => {
+              setProvinceFilter(value)
+              setMunicipalityFilter('All')
+            }}
+          />
+
+          <SingleSelectFilter
+            label="Municipality / LGU"
+            value={municipalityFilter}
+            options={filterOptions.municipalities.map((municipality) => ({
+              value: municipality,
+              label: municipality === 'All' ? 'All LGUs' : municipality,
+            }))}
+            onChange={setMunicipalityFilter}
+          />
+
+          <MultiSelectFilter
+            label="Funding Year"
+            options={filterOptions.fundingYears}
+            values={fundingYearFilters}
+            onChange={setFundingYearFilters}
+            allLabel="All Funding Years"
+          />
+
+          <MultiSelectFilter
+            label="Program"
+            options={filterOptions.programs}
+            values={programFilters}
+            onChange={setProgramFilters}
+            allLabel="All Programs"
+          />
+
+          <SingleSelectFilter
+            label="Status"
+            value={statusFilter}
+            options={filterOptions.statuses.map((status) => ({
+              value: status,
+              label: status,
+            }))}
+            onChange={setStatusFilter}
+          />
+
+          <SingleSelectFilter
+            label="Risk"
+            value={riskFilter}
+            options={filterOptions.risks.map((risk) => ({
+              value: risk,
+              label: risk,
+            }))}
+            onChange={setRiskFilter}
+          />
+
+          {activeMapFilterCount > 0 && (
+            <button
+              type="button"
+              className="pm-map-clear-button pm-unified-clear"
+              onClick={clearFilters}
+            >
+              Clear Filters
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+
   return (
     <>
       <main
@@ -1473,179 +1623,7 @@ export default function ProjectMap() {
           </div>
         </section>
 
-        {selectedProjectMode ? (
-          <section className="pm-map-selected-card">
-            <div>
-              <span>Selected Project Map</span>
-              <strong>{selectedProject?.project_name || 'Selected project not found'}</strong>
-              <p>{selectedProject ? getProjectLocation(selectedProject) : 'The selected project may have been deleted, is not available, or is outside your assigned AOR.'}</p>
-            </div>
-
-            <button type="button" onClick={() => navigate('/map')}>
-              Show All GIS Records
-            </button>
-          </section>
-        ) : (
-          <section
-            className={`pm-map-filter-card pm-unified-filter-panel ${
-              showFilters ? 'is-open' : ''
-            } ${hasActiveFilters ? 'has-active-filters' : ''}`}
-            aria-label="GIS Map filters"
-          >
-            <div className="pm-unified-filter-bar">
-              <div className="pm-unified-filter-summary">
-                <span className="pm-unified-filter-icon" aria-hidden="true">
-                  <FilterIcon />
-                </span>
-
-                <div className="pm-unified-filter-text">
-                  <p>Map filters</p>
-                  <strong>
-                    {[
-                      searchTerm.trim() ? `Search: ${searchTerm.trim()}` : '',
-                      programFilters.length
-                        ? `Programs: ${programFilters.join(', ')}`
-                        : '',
-                      fundingYearFilters.length
-                        ? `Funding Years: ${fundingYearFilters.join(', ')}`
-                        : '',
-                      provinceFilter !== 'All' ? provinceFilter : '',
-                      municipalityFilter !== 'All' ? municipalityFilter : '',
-                      statusFilter !== 'All' ? statusFilter : '',
-                      riskFilter !== 'All' ? riskFilter : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ') || 'All mapped projects'}
-                  </strong>
-                </div>
-              </div>
-
-              <div className="pm-unified-filter-actions">
-                <span>
-                  {displayedProjects.length} / {filteredProjects.length}
-                </span>
-
-                <button
-                  type="button"
-                  className="pm-unified-filter-toggle"
-                  onClick={() => setShowFilters((current) => !current)}
-                  aria-expanded={showFilters}
-                >
-                  {showFilters ? 'Hide' : 'Filter'}
-                </button>
-              </div>
-            </div>
-
-            <div className="pm-unified-filter-body" hidden={!showFilters}>
-              <label className="pm-unified-search-field">
-                <SearchIcon />
-                <input
-                  type="search"
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Search project, LGU, FY, program..."
-                  aria-label="Search mapped projects"
-                />
-              </label>
-
-              <div className="pm-map-filter-grid pm-unified-filter-grid">
-                <SingleSelectFilter
-                  label="Province/HUC"
-                  value={provinceFilter}
-                  options={filterOptions.provinces.map((province) => ({
-                    value: province,
-                    label:
-                      province === 'All'
-                        ? 'All Provinces/HUCs'
-                        : province,
-                  }))}
-                  onChange={(value) => {
-                    setProvinceFilter(value)
-                    setMunicipalityFilter('All')
-                  }}
-                />
-
-                <SingleSelectFilter
-                  label="Municipality / LGU"
-                  value={municipalityFilter}
-                  options={filterOptions.municipalities.map((municipality) => ({
-                    value: municipality,
-                    label: municipality === 'All' ? 'All LGUs' : municipality,
-                  }))}
-                  onChange={setMunicipalityFilter}
-                />
-
-                <MultiSelectFilter
-                  label="Funding Year"
-                  options={filterOptions.fundingYears}
-                  values={fundingYearFilters}
-                  onChange={setFundingYearFilters}
-                  allLabel="All Funding Years"
-                />
-
-                <MultiSelectFilter
-                  label="Program"
-                  options={filterOptions.programs}
-                  values={programFilters}
-                  onChange={setProgramFilters}
-                  allLabel="All Programs"
-                />
-
-                <SingleSelectFilter
-                  label="Status"
-                  value={statusFilter}
-                  options={filterOptions.statuses.map((status) => ({
-                    value: status,
-                    label: status,
-                  }))}
-                  onChange={setStatusFilter}
-                />
-
-                <SingleSelectFilter
-                  label="Risk"
-                  value={riskFilter}
-                  options={filterOptions.risks.map((risk) => ({
-                    value: risk,
-                    label: risk,
-                  }))}
-                  onChange={setRiskFilter}
-                />
-
-                {activeMapFilterCount > 0 && (
-                  <button
-                    type="button"
-                    className="pm-map-clear-button pm-unified-clear"
-                    onClick={clearFilters}
-                  >
-                    Clear Filters
-                  </button>
-                )}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {isDesktopViewport && (
-          <>
-            <GisDesktopToolbar
-              mapLayer={mapLayer}
-              onLayer={setMapLayer}
-              gpsFilter={gpsFilter}
-              onGpsFilter={setGpsFilter}
-              showInspectionMarkers={showInspectionLayer}
-              onInspectionMarkers={setShowInspectionLayer}
-              showClusters={showClusters}
-              onClusters={setShowClusters}
-              routeOpen={routePlannerOpen}
-              routeCount={routeStops.length}
-              onRouteToggle={() => setRoutePlannerOpen(value => !value)}
-              displayed={displayedProjects.length}
-              reviewed={desktopGpsReviewCount}
-              alerted={desktopAlertCount}
-            />
-
-          </>
-        )}
+        {!isDesktopViewport && mapFilterPanel}
 
         <section className="pm-map-workspace">
           <div className="pm-map-card pm-map-main-card">
@@ -1986,6 +1964,24 @@ export default function ProjectMap() {
           )}
 
           <aside className="pm-map-side-panel">
+            {isDesktopViewport && (
+              <div className="pm-gis-side-controls">
+                {mapFilterPanel}
+                <GisDesktopToolbar
+                  mapLayer={mapLayer}
+                  onLayer={setMapLayer}
+                  gpsFilter={gpsFilter}
+                  onGpsFilter={setGpsFilter}
+                  showInspectionMarkers={showInspectionLayer}
+                  onInspectionMarkers={setShowInspectionLayer}
+                  showClusters={showClusters}
+                  onClusters={setShowClusters}
+                  routeOpen={routePlannerOpen}
+                  routeCount={routeStops.length}
+                  onRouteToggle={() => setRoutePlannerOpen(value => !value)}
+                />
+              </div>
+            )}
             {isDesktopViewport && <GisDesktopSidebar
               rows={desktopRows}
               selectedId={selectedPopupProjectId}

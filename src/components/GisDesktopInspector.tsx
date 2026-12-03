@@ -41,9 +41,6 @@ export function GisDesktopToolbar({
   routeOpen,
   routeCount,
   onRouteToggle,
-  displayed,
-  reviewed,
-  alerted,
 }: {
   mapLayer: GisDeskLayer
   onLayer: (value: GisDeskLayer) => void
@@ -56,13 +53,16 @@ export function GisDesktopToolbar({
   routeOpen: boolean
   routeCount: number
   onRouteToggle: () => void
-  displayed: number
-  reviewed: number
-  alerted: number
 }) {
   return <div className="pm-gis-desktop-tools" aria-label="GIS map controls">
-    <div className="pm-gis-tools-start">
+    <div className="pm-gis-tools-heading">
       <span className="pm-gis-tools-title">MAP DISPLAY</span>
+      <button className="pm-gis-route-action" type="button" aria-pressed={routeOpen}
+        onClick={onRouteToggle} title="Build an inspection itinerary using mapped project coordinates">
+        {routeOpen ? 'Close Route' : `Plan Route${routeCount ? ` · ${routeCount}` : ''}`}
+      </button>
+    </div>
+    <div className="pm-gis-tools-start">
       <label className="pm-gis-tools-field">
         <span>Basemap</span>
         <select aria-label="GIS basemap" value={mapLayer} onChange={event => onLayer(event.target.value as GisDeskLayer)}>
@@ -91,17 +91,6 @@ export function GisDesktopToolbar({
           <input type="checkbox" checked={showClusters} onChange={e => onClusters(e.target.checked)}/>
           Cluster
         </label>
-      </div>
-    </div>
-    <div className="pm-gis-tools-end">
-      <button className="pm-gis-route-action" type="button" aria-pressed={routeOpen}
-        onClick={onRouteToggle} title="Build an inspection itinerary using mapped project coordinates">
-        {routeOpen ? 'Close Route' : `Plan Route${routeCount ? ` · ${routeCount}` : ''}`}
-      </button>
-      <div className="pm-gis-tools-counts" aria-label="GIS totals in selected filters">
-        <span><strong>{displayed.toLocaleString('en-PH')}</strong> mapped</span>
-        <span><strong>{reviewed.toLocaleString('en-PH')}</strong> GPS review</span>
-        <span><strong>{alerted.toLocaleString('en-PH')}</strong> alerts</span>
       </div>
     </div>
   </div>

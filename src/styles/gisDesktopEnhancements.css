@@ -988,3 +988,180 @@
     outline-offset: 2px;
   }
 }
+
+/* Map-first desktop workspace: all controls above the records in the
+   resizable side panel, leaving the full map height available on the left. */
+@media (min-width: 1024px) {
+  body #root .pm-map-page.pm-gis-enhanced-desktop {
+    --pm-gis-advisory-offset: 0px;
+    --pm-map-desktop-h: clamp(580px, calc(100dvh - var(--app-header-live-h, var(--pms10-desktop-topbar-h, 96px)) - var(--pm-gis-advisory-offset) - 30px), 1080px);
+  }
+  body.pms10-has-advisories #root .pm-map-page.pm-gis-enhanced-desktop {
+    --pm-gis-advisory-offset: var(--pms10-advisory-h, 40px);
+  }
+  body #root .pm-gis-enhanced-desktop .pm-map-side-panel {
+    gap: 0 !important;
+    min-height: 0;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls {
+    flex: 0 0 auto;
+    min-width: 0;
+    position: relative;
+    z-index: 2;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-map-side-panel .pm-gis-extended-side {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    border-radius: 0;
+  }
+
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-map-filter-card {
+    margin: 0 !important;
+    padding: 8px 10px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #d7e4ee !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-unified-filter-bar {
+    min-height: 34px !important;
+    gap: 6px !important;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-unified-filter-summary {
+    gap: 6px !important;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-unified-filter-icon {
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    min-height: 26px !important;
+    flex: 0 0 26px !important;
+    border-radius: 6px !important;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-unified-filter-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-unified-filter-text strong {
+    font-size: 12px !important;
+    font-weight: 550 !important;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-unified-filter-actions {
+    gap: 6px !important;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-unified-filter-actions > span {
+    min-height: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    font-size: 11px !important;
+    font-weight: 550 !important;
+    font-variant-numeric: tabular-nums;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-unified-filter-toggle {
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 9px !important;
+    border-radius: 6px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    background: #c45310 !important;
+    color: #fff !important;
+    box-shadow: none !important;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-unified-filter-toggle:is(:hover,[aria-expanded="true"]),
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .has-active-filters .pm-unified-filter-toggle {
+    background: #a9440c !important;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-unified-filter-toggle:focus-visible {
+    outline: 2px solid #c45310;
+    outline-offset: 2px;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-unified-filter-body:not([hidden]) {
+    top: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    margin: 0 !important;
+    padding: 10px !important;
+    max-height: min(430px, calc(var(--pm-map-desktop-h) - 60px));
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box;
+    border-radius: 0 0 8px 8px !important;
+    overscroll-behavior: contain;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-unified-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-map-selected-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 9px 10px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid #d7e4ee !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-map-selected-card strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-map-selected-card button {
+    min-height: 28px;
+    align-self: flex-start;
+    border-radius: 5px;
+    font-size: 11px;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-gis-desktop-tools {
+    display: grid !important;
+    min-height: 0 !important;
+    padding: 6px 10px 9px !important;
+    margin: 0 !important;
+    gap: 6px !important;
+    align-items: stretch !important;
+    border-bottom: 1px solid #d7e4ee !important;
+  }
+  .pm-gis-side-controls .pm-gis-tools-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-gis-route-action {
+    border: 0 !important;
+    padding: 4px 0 !important;
+    min-height: 26px;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-gis-tools-start {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 8px !important;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-gis-tools-field {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 3px !important;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-gis-tools-field > select {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 3px 18px 3px 6px !important;
+    border: 1px solid #cbd9e8 !important;
+    border-radius: 5px !important;
+    background-color: #fff !important;
+    font-size: 12px !important;
+  }
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-gis-tools-switches {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+}
