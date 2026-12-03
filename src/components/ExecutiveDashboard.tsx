@@ -1452,10 +1452,18 @@ export default function ExecutiveDashboard({
         <div
           className="exec13-canvas"
           tabIndex={0}
-          onPointerDown={(event) => handlePointerDown(event.clientX)}
-          onPointerUp={(event) => handlePointerUp(event.clientX)}
+          onPointerDown={(event) => {
+            // Portaled descendants are in this React tree, but not this canvas.
+            if (event.currentTarget.contains(event.target as Node)) handlePointerDown(event.clientX)
+          }}
+          onPointerUp={(event) => {
+            if (event.currentTarget.contains(event.target as Node)) handlePointerUp(event.clientX)
+            else swipeStartX.current = null
+          }}
           onPointerCancel={() => { swipeStartX.current = null }}
-          onKeyDown={(event) => handleKeyboard(event.key)}
+          onKeyDown={(event) => {
+            if (event.currentTarget.contains(event.target as Node)) handleKeyboard(event.key)
+          }}
         >
           {isDesktopExplorer && <NetworkBackdrop variant="executive" />}
           <div className="exec19-filter-row exec193-filter-stack">

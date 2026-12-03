@@ -69,6 +69,15 @@ const alertTitles: Record<PortfolioAlertKey, string> = {
   other: 'Other High Risk',
 }
 
+function projectStatusTone(status: string) {
+  if (status === 'Completed') return 'completed'
+  if (status === 'Ongoing') return 'ongoing'
+  if (status === 'Under Procurement') return 'procurement'
+  if (status === 'Not Yet Started') return 'not-started'
+  if (['Suspended', 'Cancelled', 'Suspended / Cancelled', 'Terminated'].includes(status)) return 'critical'
+  return 'other'
+}
+
 export default function ExecutivePortfolioExplorer({
   source,
   officialBatchAt,
@@ -235,7 +244,24 @@ export default function ExecutivePortfolioExplorer({
         <div
           className={`exec-insights-overlay ${isClosing ? 'is-closing' : 'is-opening'}`}
           role="presentation"
+          onPointerDown={(event) => {
+            // Portal events bubble in the React tree, not just the DOM.
+            // Keep text selection separate from dashboard area gestures.
+            event.stopPropagation()
+          }}
+          onPointerUp={(event) => event.stopPropagation()}
+          onPointerCancel={(event) => event.stopPropagation()}
+          onWheel={(event) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => {
+            event.stopPropagation()
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              close()
+            }
+          }}
           onMouseDown={(event) => {
+            event.stopPropagation()
             if (event.target === event.currentTarget) close()
           }}
         >
@@ -252,14 +278,20 @@ export default function ExecutivePortfolioExplorer({
             {mode !== 'areas' && (
               <div className="exec-insights-search">
                 <label htmlFor="exec-insights-search-input">Search project title or code</label>
-                <input
-                  id="exec-insights-search-input"
-                  ref={searchRef}
-                  type="search"
-                  placeholder="Type a project title or project code"
-                  value={query}
-                  onChange={(event) => { setQuery(event.target.value); setVisible(MAX_PROJECT_ROWS) }}
-                />
+                <div className="exec-insights-search-field">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <circle cx="10.5" cy="10.5" r="6.5" />
+                    <path d="M15.5 15.5 21 21" strokeLinecap="round" />
+                  </svg>
+                  <input
+                    id="exec-insights-search-input"
+                    ref={searchRef}
+                    type="search"
+                    placeholder="Type a project title or project code"
+                    value={query}
+                    onChange={(event) => { setQuery(event.target.value); setVisible(MAX_PROJECT_ROWS) }}
+                  />
+                </div>
               </div>
             )}
 
@@ -300,15 +332,15 @@ export default function ExecutivePortfolioExplorer({
               </div>
             ) : (
               <>
-                <p className="exec-insights-results-count">
-                  {NUMBER.format(scopeProjects.length)} {mode === 'alerts' ? 'projects with selected concerns' : mode === 'missingNadai' ? 'projects with no recorded NADAI date' : 'matching projects'}
+                <p className="exec-insights-results-count" aria-live="polite">
+                  <strong>{NUMBER.format(scopeProjects.length)}</strong> {mode === 'alerts' ? 'projects with selected concerns' : mode === 'missingNadai' ? 'projects with no recorded NADAI date' : 'matching projects'}
                   {mode === 'alerts' && <span> · {alertKey === 'all' && !query.trim() ? `Includes ${NUMBER.format(highRiskCount)} High Risk projects. ` : ''}Counts are unique projects; reasons may overlap.</span>}
                 </p>
                 {mode === 'missingNadai' && <p className="exec-insights-nadai-note">
                   These projects are excluded from the fund-download-year breakdown because no usable NADAI date is recorded. A missing date does not prove that funds have not been downloaded. Verify against the original SubayBAYAN record before changing project information.
                 </p>}
                 <div className="exec-insights-table-scroll">
-                  <table className="exec-insights-table">
+                  <table className="exec-insights-table exec-insights-project-table">
                     <thead>
                       <tr>
                         <th>Project</th>
@@ -322,12 +354,12 @@ export default function ExecutivePortfolioExplorer({
                     <tbody>
                       {scopeProjects.slice(0, visible).map((project, index) => (
                         <tr key={project.id || project.code || index}>
-                          <td>
-                            <strong>{project.title}</strong>
-                            <small>{project.code || 'No project code'}</small>
+                          <td className="exec-insights-project-identity">
+                            <strong className="exec-insights-project-title">{project.title}</strong>
+                            <small className={project.code ? 'exec-insights-project-code' : 'exec-insights-project-code is-missing'}>{project.code || 'No project code'}</small>
                           </td>
-                          <td>{project.lgu}<small>{project.area}</small></td>
-                          <td>{project.year}</td>
+                          <td><span className="exec-insights-project-lgu">{project.lgu}</span><small>{project.area}</small></td>
+                          <td className="exec-insights-project-year">{project.year}</td>
                           <td>{mode === 'alerts'
                             ? project.alerts
                               .filter((a) => alertKey === 'all' || a.key === alertKey)
@@ -335,9 +367,11 @@ export default function ExecutivePortfolioExplorer({
                                 <strong>{alertTitles[alert.key]}</strong>
                                 <small>{alert.evidence}</small>
                               </div>)
-                            : project.status}</td>
+                            : <span className={`exec-insights-project-status tone-${projectStatusTone(project.status)}`}>
+                              <i aria-hidden="true" />{project.status}
+                            </span>}</td>
                           {mode === 'missingNadai' && <td className="exec-insights-nadai-empty-date">Not recorded</td>}
-                          <td><button disabled={!project.id} type="button" onClick={() => {
+                          <td className="exec-insights-project-action"><button className="exec-insights-view-project" disabled={!project.id} type="button" aria-label={`View ${project.title}`} onClick={() => {
                             if (!project.id) return
                             close()
                             navigate(`/projects/${encodeURIComponent(project.id)}`)
