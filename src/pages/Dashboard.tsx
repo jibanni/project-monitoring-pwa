@@ -30,6 +30,7 @@ import { isProjectEligibleForAggregatePerformance } from '../utils/projectMetric
 import { buildProgramFilterOptions, normalizeFundingProgramName } from '../utils/program'
 import MultiSelectFilter from '../components/MultiSelectFilter'
 import SingleSelectFilter from '../components/SingleSelectFilter'
+import DesktopAnalysisFilters, { type AnalysisFilterChip } from '../components/DesktopAnalysisFilters'
 import { matchesMultiFilter, normalizeMultiFilterValue } from '../utils/multiFilter'
 import {
   getCanonicalProjectLgu,
@@ -1731,6 +1732,91 @@ export default function Dashboard() {
     )
   }
 
+  const dashboardFilterChips: AnalysisFilterChip[] = []
+  if (dashboardFilters.programs.length) dashboardFilterChips.push({
+    key: 'programs', label: `Programs: ${dashboardFilters.programs.join(', ')}`,
+    onRemove: () => setDashboardFilters(current => ({ ...current, programs: [] })),
+  })
+  if (dashboardFilters.years.length) dashboardFilterChips.push({
+    key: 'years', label: `FY: ${dashboardFilters.years.join(', ')}`,
+    onRemove: () => setDashboardFilters(current => ({ ...current, years: [] })),
+  })
+  if (dashboardFilters.province !== ALL_FILTER_VALUE) dashboardFilterChips.push({
+    key: 'province', label: dashboardFilters.province,
+    onRemove: () => setDashboardFilters(current => ({ ...current, province: ALL_FILTER_VALUE, lgu: ALL_FILTER_VALUE })),
+  })
+  if (dashboardFilters.lgu !== ALL_FILTER_VALUE) dashboardFilterChips.push({
+    key: 'lgu', label: dashboardFilters.lgu,
+    onRemove: () => setDashboardFilters(current => ({ ...current, lgu: ALL_FILTER_VALUE })),
+  })
+  const dashboardFilterFields = (
+    <>
+      <MultiSelectFilter
+        label="Program"
+        className={isDesktopViewport && dashboardFilters.programs.length > 0 ? "is-filtered" : ""}
+        options={filterOptions.programs}
+        values={dashboardFilters.programs}
+        onChange={(programs) =>
+          setDashboardFilters((current) => ({ ...current, programs }))
+        }
+        allLabel="All Programs"
+      />
+
+      <MultiSelectFilter
+        label="Funding Year"
+        className={isDesktopViewport && dashboardFilters.years.length > 0 ? "is-filtered" : ""}
+        options={filterOptions.years}
+        values={dashboardFilters.years}
+        onChange={(years) =>
+          setDashboardFilters((current) => ({ ...current, years }))
+        }
+        allLabel="All Funding Years"
+      />
+
+      <SingleSelectFilter
+        label="Province/HUC"
+        className={isDesktopViewport && dashboardFilters.province !== ALL_FILTER_VALUE ? "is-filtered" : ""}
+        value={dashboardFilters.province}
+        options={[
+          {
+            value: ALL_FILTER_VALUE,
+            label: 'All Provinces/HUCs',
+          },
+          ...filterOptions.provinces.map((province) => ({
+            value: province,
+            label: province,
+          })),
+        ]}
+        onChange={(value) =>
+          setDashboardFilters((current) => ({
+            ...current,
+            province: value,
+            lgu: ALL_FILTER_VALUE,
+          }))
+        }
+      />
+
+      <SingleSelectFilter
+        label="LGU"
+        className={isDesktopViewport && dashboardFilters.lgu !== ALL_FILTER_VALUE ? "is-filtered" : ""}
+        value={dashboardFilters.lgu}
+        options={[
+          { value: ALL_FILTER_VALUE, label: 'All LGUs' },
+          ...filterOptions.lgus.map((lgu) => ({
+            value: lgu,
+            label: lgu,
+          })),
+        ]}
+        onChange={(value) =>
+          setDashboardFilters((current) => ({
+            ...current,
+            lgu: value,
+          }))
+        }
+      />
+    </>
+  )
+
   return (
     <>
       <div className={`pms-dashboard-view-stage is-detailed ${viewTransitionPhase} ${viewTransitionDirection}`}>
@@ -1753,134 +1839,90 @@ export default function Dashboard() {
           </section>
         )}
 
-        <section
-          className={[
-            'dashboard-filter-panel',
-            showDashboardFilters ? 'is-open' : '',
-            hasActiveDashboardFilters ? 'has-active-filters' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          aria-label="Dashboard filters"
-        >
-          <div className="dashboard-filter-bar">
-            <div className="dashboard-filter-summary">
-              <span className="dashboard-filter-summary-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                  <path d="M4 6.5h16v2H4v-2Zm3 4.75h10v2H7v-2Zm3 4.75h4v2h-4v-2Z" />
-                </svg>
-              </span>
+        {isDesktopViewport ? (
+          <DesktopAnalysisFilters
+            title="Dashboard filters"
+            matched={visibleProjects.length}
+            total={aorProjects.length}
+            open={showDashboardFilters}
+            onToggle={() => setShowDashboardFilters(current => !current)}
+            chips={dashboardFilterChips}
+            onClear={() => setDashboardFilters(DEFAULT_DASHBOARD_FILTERS)}
+          >
+            {dashboardFilterFields}
+          </DesktopAnalysisFilters>
+        ) : (
+          <section
+            className={[
+              'dashboard-filter-panel',
+              showDashboardFilters ? 'is-open' : '',
+              hasActiveDashboardFilters ? 'has-active-filters' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            aria-label="Dashboard filters"
+          >
+            <div className="dashboard-filter-bar">
+              <div className="dashboard-filter-summary">
+                <span className="dashboard-filter-summary-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 6.5h16v2H4v-2Zm3 4.75h10v2H7v-2Zm3 4.75h4v2h-4v-2Z" />
+                  </svg>
+                </span>
 
-              <div className="dashboard-filter-summary-text">
-                <p>Dashboard filters</p>
-                <strong>
-                  {[
-                    dashboardFilters.programs.length
-                      ? `Programs: ${dashboardFilters.programs.join(', ')}`
-                      : '',
-                    dashboardFilters.years.length
-                      ? `Funding Years: ${dashboardFilters.years.join(', ')}`
-                      : '',
-                    dashboardFilters.province !== ALL_FILTER_VALUE
-                      ? dashboardFilters.province
-                      : '',
-                    dashboardFilters.lgu !== ALL_FILTER_VALUE
-                      ? dashboardFilters.lgu
-                      : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || 'All projects'}
-                </strong>
+                <div className="dashboard-filter-summary-text">
+                  <p>Dashboard filters</p>
+                  <strong>
+                    {[
+                      dashboardFilters.programs.length
+                        ? `Programs: ${dashboardFilters.programs.join(', ')}`
+                        : '',
+                      dashboardFilters.years.length
+                        ? `Funding Years: ${dashboardFilters.years.join(', ')}`
+                        : '',
+                      dashboardFilters.province !== ALL_FILTER_VALUE
+                        ? dashboardFilters.province
+                        : '',
+                      dashboardFilters.lgu !== ALL_FILTER_VALUE
+                        ? dashboardFilters.lgu
+                        : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || 'All projects'}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="dashboard-filter-bar-actions">
+                <span>
+                  {formatCount(visibleProjects.length)} / {formatCount(aorProjects.length)}
+                </span>
+
+                <button
+                  type="button"
+                  className="dashboard-filter-toggle"
+                  onClick={() => setShowDashboardFilters((current) => !current)}
+                  aria-expanded={showDashboardFilters}
+                >
+                  {showDashboardFilters ? 'Hide' : 'Filter'}
+                </button>
               </div>
             </div>
 
-            <div className="dashboard-filter-bar-actions">
-              <span>
-                {formatCount(visibleProjects.length)} / {formatCount(aorProjects.length)}
-              </span>
+            <div className="dashboard-filter-grid">
+              {dashboardFilterFields}
 
               <button
                 type="button"
-                className="dashboard-filter-toggle"
-                onClick={() => setShowDashboardFilters((current) => !current)}
-                aria-expanded={showDashboardFilters}
+                className="dashboard-filter-reset"
+                disabled={!hasActiveDashboardFilters}
+                onClick={() => setDashboardFilters(DEFAULT_DASHBOARD_FILTERS)}
               >
-                {showDashboardFilters ? 'Hide' : 'Filter'}
+                Reset
               </button>
             </div>
-          </div>
-
-          <div className="dashboard-filter-grid">
-            <MultiSelectFilter
-              label="Program"
-              options={filterOptions.programs}
-              values={dashboardFilters.programs}
-              onChange={(programs) =>
-                setDashboardFilters((current) => ({ ...current, programs }))
-              }
-              allLabel="All Programs"
-            />
-
-            <MultiSelectFilter
-              label="Funding Year"
-              options={filterOptions.years}
-              values={dashboardFilters.years}
-              onChange={(years) =>
-                setDashboardFilters((current) => ({ ...current, years }))
-              }
-              allLabel="All Funding Years"
-            />
-
-            <SingleSelectFilter
-              label="Province/HUC"
-              value={dashboardFilters.province}
-              options={[
-                {
-                  value: ALL_FILTER_VALUE,
-                  label: 'All Provinces/HUCs',
-                },
-                ...filterOptions.provinces.map((province) => ({
-                  value: province,
-                  label: province,
-                })),
-              ]}
-              onChange={(value) =>
-                setDashboardFilters((current) => ({
-                  ...current,
-                  province: value,
-                  lgu: ALL_FILTER_VALUE,
-                }))
-              }
-            />
-
-            <SingleSelectFilter
-              label="LGU"
-              value={dashboardFilters.lgu}
-              options={[
-                { value: ALL_FILTER_VALUE, label: 'All LGUs' },
-                ...filterOptions.lgus.map((lgu) => ({
-                  value: lgu,
-                  label: lgu,
-                })),
-              ]}
-              onChange={(value) =>
-                setDashboardFilters((current) => ({
-                  ...current,
-                  lgu: value,
-                }))
-              }
-            />
-
-            <button
-              type="button"
-              className="dashboard-filter-reset"
-              disabled={!hasActiveDashboardFilters}
-              onClick={() => setDashboardFilters(DEFAULT_DASHBOARD_FILTERS)}
-            >
-              Reset
-            </button>
-          </div>
-        </section>
+          </section>
+        )}
 
         <section className="dashboard-stat-grid" aria-label="Dashboard summary cards">
           {(isDesktopViewport ? desktopStatCards : statCards).map((card) => (

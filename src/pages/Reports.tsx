@@ -10,6 +10,7 @@ import { getProjectFundingProgram } from '../utils/program'
 import ReportingSnapshots from '../components/ReportingSnapshots'
 import MultiSelectFilter from '../components/MultiSelectFilter'
 import SingleSelectFilter from '../components/SingleSelectFilter'
+import DesktopAnalysisFilters, { type AnalysisFilterChip } from '../components/DesktopAnalysisFilters'
 import { matchesMultiFilter, normalizeMultiFilterValue, pruneMultiFilterValues } from '../utils/multiFilter'
 import { getPmsRiskLevel } from '../utils/projectStatus'
 import {
@@ -1035,6 +1036,113 @@ export default function Reports() {
   )
 
 
+  const reportFilterChips: AnalysisFilterChip[] = []
+  if (searchTerm) reportFilterChips.push({ key: 'search', label: `Search: ${searchTerm}`, onRemove: () => setSearchTerm('') })
+  if (provinceFilter) reportFilterChips.push({
+    key: 'province', label: provinceFilter,
+    onRemove: () => { setProvinceFilter(''); setMunicipalityFilter('') },
+  })
+  if (municipalityFilter) reportFilterChips.push({ key: 'municipality', label: municipalityFilter, onRemove: () => setMunicipalityFilter('') })
+  if (programFilters.length) reportFilterChips.push({ key: 'programs', label: `Programs: ${programFilters.join(', ')}`, onRemove: () => setProgramFilters([]) })
+  if (fundingYearFilters.length) reportFilterChips.push({ key: 'years', label: `FY: ${fundingYearFilters.join(', ')}`, onRemove: () => setFundingYearFilters([]) })
+  if (statusFilter) reportFilterChips.push({ key: 'status', label: statusFilter, onRemove: () => setStatusFilter('') })
+  if (riskFilter) reportFilterChips.push({ key: 'risk', label: riskFilter, onRemove: () => setRiskFilter('') })
+  const reportSearchField = (
+    <label className="pm-unified-search-field" htmlFor="reports-search">
+      <SearchIcon />
+      <input
+        id="reports-search"
+        type="search"
+        value={searchTerm}
+        onChange={(event) => setSearchTerm(event.target.value)}
+        placeholder="Search project, LGU, assigned PO, latest update..."
+      />
+    </label>
+  )
+  const reportFilterFields = (
+    <>
+      <SingleSelectFilter
+        label="Province/HUC"
+        className={isDesktopViewport && provinceFilter ? "is-filtered" : ""}
+        value={provinceFilter}
+        options={[
+          { value: '', label: 'Available Provinces/HUCs' },
+          ...provinces.map((province) => ({
+            value: province,
+            label: province,
+          })),
+        ]}
+        onChange={(value) => {
+          setProvinceFilter(value)
+          setMunicipalityFilter('')
+        }}
+      />
+
+      <SingleSelectFilter
+        label="Municipality / LGU"
+        className={isDesktopViewport && municipalityFilter ? "is-filtered" : ""}
+        value={municipalityFilter}
+        options={[
+          { value: '', label: 'Available LGUs' },
+          ...municipalities.map((municipality) => ({
+            value: municipality,
+            label: municipality,
+          })),
+        ]}
+        onChange={setMunicipalityFilter}
+      />
+
+      <MultiSelectFilter
+        label="Program / Funding Source"
+        className={isDesktopViewport && programFilters.length > 0 ? "is-filtered" : ""}
+        options={programs}
+        values={programFilters}
+        onChange={setProgramFilters}
+        allLabel="All Programs"
+        commitOnDone
+      />
+
+      <MultiSelectFilter
+        label="Funding Year"
+        className={isDesktopViewport && fundingYearFilters.length > 0 ? "is-filtered" : ""}
+        options={fundingYears}
+        values={fundingYearFilters}
+        onChange={setFundingYearFilters}
+        allLabel="All Funding Years"
+        formatOptionLabel={(year) => `FY ${year}`}
+        commitOnDone
+      />
+
+      <SingleSelectFilter
+        label="Status"
+        className={isDesktopViewport && statusFilter ? "is-filtered" : ""}
+        value={statusFilter}
+        options={[
+          { value: '', label: 'All Status' },
+          ...statuses.map((status) => ({
+            value: status,
+            label: status,
+          })),
+        ]}
+        onChange={setStatusFilter}
+      />
+
+      <SingleSelectFilter
+        label="Risk Level"
+        className={isDesktopViewport && riskFilter ? "is-filtered" : ""}
+        value={riskFilter}
+        options={[
+          { value: '', label: 'All Risk Levels' },
+          ...risks.map((risk) => ({
+            value: risk,
+            label: risk,
+          })),
+        ]}
+        onChange={setRiskFilter}
+      />
+    </>
+  )
+
   return (
     <>
       <div className={`reports-page ${isReportsScrolled ? 'is-reports-scrolled' : ''}`}>
@@ -1066,168 +1174,102 @@ export default function Reports() {
         )}
 
 
-        <section
-          className={`reports-filter-card pm-unified-filter-panel ${
-            showFilters ? 'is-open' : ''
-          } ${hasActiveSearch ? 'has-active-filters' : ''}`}
-          aria-label="Report filters"
-        >
-          <div className="pm-unified-filter-bar">
-            <div className="pm-unified-filter-summary">
-              <span className="pm-unified-filter-icon" aria-hidden="true">
-                <FilterIcon />
-              </span>
+        {isDesktopViewport ? (
+          <DesktopAnalysisFilters
+            title="Report filters"
+            matched={hasActiveSearch ? filteredProjects.length : aorProjects.length}
+            total={aorProjects.length}
+            open={showFilters}
+            onToggle={() => setShowFilters(current => !current)}
+            chips={reportFilterChips}
+            onClear={clearFilters}
+            search={reportSearchField}
+          >
+            {reportFilterFields}
+          </DesktopAnalysisFilters>
+        ) : (
+          <section
+            className={`reports-filter-card pm-unified-filter-panel ${
+              showFilters ? 'is-open' : ''
+            } ${hasActiveSearch ? 'has-active-filters' : ''}`}
+            aria-label="Report filters"
+          >
+            <div className="pm-unified-filter-bar">
+              <div className="pm-unified-filter-summary">
+                <span className="pm-unified-filter-icon" aria-hidden="true">
+                  <FilterIcon />
+                </span>
 
-              <div className="pm-unified-filter-text">
-                <p>Report filters</p>
-                <strong>
-                  {[
-                    searchTerm.trim() ? `Search: ${searchTerm.trim()}` : '',
-                    programFilters.length
-                      ? `Programs: ${programFilters.join(', ')}`
-                      : '',
-                    fundingYearFilters.length
-                      ? `FY: ${fundingYearFilters.join(', ')}`
-                      : '',
-                    provinceFilter,
-                    municipalityFilter,
-                    statusFilter,
-                    riskFilter,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || 'All AOR records'}
-                </strong>
+                <div className="pm-unified-filter-text">
+                  <p>Report filters</p>
+                  <strong>
+                    {[
+                      searchTerm.trim() ? `Search: ${searchTerm.trim()}` : '',
+                      programFilters.length
+                        ? `Programs: ${programFilters.join(', ')}`
+                        : '',
+                      fundingYearFilters.length
+                        ? `FY: ${fundingYearFilters.join(', ')}`
+                        : '',
+                      provinceFilter,
+                      municipalityFilter,
+                      statusFilter,
+                      riskFilter,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || 'All AOR records'}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="pm-unified-filter-actions">
+                <span>
+                  {hasActiveSearch ? filteredProjects.length : aorProjects.length} / {aorProjects.length}
+                </span>
+
+                <button
+                  type="button"
+                  className="pm-unified-filter-toggle"
+                  onClick={() => setShowFilters((current) => !current)}
+                  aria-expanded={showFilters}
+                >
+                  {showFilters ? 'Hide' : 'Filter'}
+                </button>
               </div>
             </div>
 
-            <div className="pm-unified-filter-actions">
-              <span>
-                {hasActiveSearch ? filteredProjects.length : aorProjects.length} / {aorProjects.length}
-              </span>
+            <div className="pm-unified-filter-body" hidden={!showFilters}>
+              {reportSearchField}
 
-              <button
-                type="button"
-                className="pm-unified-filter-toggle"
-                onClick={() => setShowFilters((current) => !current)}
-                aria-expanded={showFilters}
-              >
-                {showFilters ? 'Hide' : 'Filter'}
-              </button>
+              <div className="reports-filter-grid pm-unified-filter-grid">
+                {reportFilterFields}
+
+                {hasActiveSearch && (
+                  <button
+                    type="button"
+                    className="reports-clear-btn pm-unified-clear"
+                    onClick={clearFilters}
+                  >
+                    Clear Filters
+                  </button>
+                )}
+              </div>
+
+              <div className="reports-info-line pm-unified-filter-info">
+                {hasActiveSearch ? (
+                  <>
+                    <span>
+                      {filteredProjects.length} project/s matched from {aorProjects.length} available AOR record/s.
+                    </span>
+                    <span>{activeFilterCount} active filter/s</span>
+                  </>
+                ) : (
+                  <span>Available AOR records: {aorProjects.length}.</span>
+                )}
+              </div>
             </div>
-          </div>
-
-          <div className="pm-unified-filter-body" hidden={!showFilters}>
-            <label className="pm-unified-search-field" htmlFor="reports-search">
-              <SearchIcon />
-              <input
-                id="reports-search"
-                type="search"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search project, LGU, assigned PO, latest update..."
-              />
-            </label>
-
-            <div className="reports-filter-grid pm-unified-filter-grid">
-              <SingleSelectFilter
-                label="Province/HUC"
-                value={provinceFilter}
-                options={[
-                  { value: '', label: 'Available Provinces/HUCs' },
-                  ...provinces.map((province) => ({
-                    value: province,
-                    label: province,
-                  })),
-                ]}
-                onChange={(value) => {
-                  setProvinceFilter(value)
-                  setMunicipalityFilter('')
-                }}
-              />
-
-              <SingleSelectFilter
-                label="Municipality / LGU"
-                value={municipalityFilter}
-                options={[
-                  { value: '', label: 'Available LGUs' },
-                  ...municipalities.map((municipality) => ({
-                    value: municipality,
-                    label: municipality,
-                  })),
-                ]}
-                onChange={setMunicipalityFilter}
-              />
-
-              <MultiSelectFilter
-                label="Program / Funding Source"
-                options={programs}
-                values={programFilters}
-                onChange={setProgramFilters}
-                allLabel="All Programs"
-                commitOnDone
-              />
-
-              <MultiSelectFilter
-                label="Funding Year"
-                options={fundingYears}
-                values={fundingYearFilters}
-                onChange={setFundingYearFilters}
-                allLabel="All Funding Years"
-                formatOptionLabel={(year) => `FY ${year}`}
-                commitOnDone
-              />
-
-              <SingleSelectFilter
-                label="Status"
-                value={statusFilter}
-                options={[
-                  { value: '', label: 'All Status' },
-                  ...statuses.map((status) => ({
-                    value: status,
-                    label: status,
-                  })),
-                ]}
-                onChange={setStatusFilter}
-              />
-
-              <SingleSelectFilter
-                label="Risk Level"
-                value={riskFilter}
-                options={[
-                  { value: '', label: 'All Risk Levels' },
-                  ...risks.map((risk) => ({
-                    value: risk,
-                    label: risk,
-                  })),
-                ]}
-                onChange={setRiskFilter}
-              />
-
-              {hasActiveSearch && (
-                <button
-                  type="button"
-                  className="reports-clear-btn pm-unified-clear"
-                  onClick={clearFilters}
-                >
-                  Clear Filters
-                </button>
-              )}
-            </div>
-
-            <div className="reports-info-line pm-unified-filter-info">
-              {hasActiveSearch ? (
-                <>
-                  <span>
-                    {filteredProjects.length} project/s matched from {aorProjects.length} available AOR record/s.
-                  </span>
-                  <span>{activeFilterCount} active filter/s</span>
-                </>
-              ) : (
-                <span>Available AOR records: {aorProjects.length}.</span>
-              )}
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {hasActiveSearch && (
           <section className="reports-table-card">

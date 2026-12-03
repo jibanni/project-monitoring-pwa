@@ -1,0 +1,218 @@
+/* Shared, desktop-only filter workspace for the Detailed Dashboard and Reports.
+   The <=1023px pages use their unchanged existing filter markup. */
+.analysis-filter-panel { display: none; }
+
+@media (min-width: 1024px) {
+  body #root .analysis-filter-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0 !important;
+    padding: 10px 14px;
+    color: #263d54;
+    background: white;
+    border: 1px solid #dce5ee;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(15, 52, 91, .055);
+  }
+
+  body #root .reports-page > .analysis-filter-panel { margin-bottom: 12px !important; }
+
+  body #root .analysis-filter-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    min-width: 0;
+  }
+
+  body #root .analysis-filter-heading {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  body #root .analysis-filter-heading h2 {
+    font-size: 14px !important;
+    line-height: 1.4 !important;
+    font-weight: 600 !important;
+    color: #173b60;
+    margin: 0 !important;
+  }
+  body #root .analysis-filter-count {
+    color: #61778d;
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  body #root .analysis-filter-count strong {
+    color: #174d83;
+    font-weight: 600 !important;
+  }
+  body #root .analysis-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 0 0 auto;
+    gap: 6px;
+    min-height: 35px;
+    padding: 0 10px;
+    background: #c45310 !important;
+    color: #fff !important;
+    border: 1px solid #c45310 !important;
+    border-radius: 7px !important;
+    box-shadow: none !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  body #root .analysis-filter-toggle:hover { background: #b84b0d !important; border-color: #b84b0d !important; }
+  body #root .analysis-filter-toggle[aria-expanded="true"] { background: #a9440c !important; border-color: #a9440c !important; }
+  body #root .analysis-filter-toggle svg { width: 16px; height: 16px; flex-shrink: 0; }
+  body #root .analysis-filter-toggle .analysis-filter-chevron { width: 13px; height: 13px; transition: transform .16s ease; }
+  body #root .analysis-filter-toggle[aria-expanded="true"] .analysis-filter-chevron { transform: rotate(180deg); }
+  body #root .analysis-filter-number {
+    min-width: 18px;
+    height: 18px;
+    display: grid;
+    place-items: center;
+    color: #a9440c;
+    background: #fff;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+
+  body #root .analysis-filter-search { flex: 2 1 260px; min-width: 0; }
+  body #root .analysis-filter-search .pm-unified-search-field {
+    --pms-filter-h: 35px;
+    --pms-filter-radius: 7px;
+    margin: 0 !important;
+  }
+  body #root .analysis-filter-search .pm-unified-search-field input[type="search"] {
+    background: #f8fafc !important;
+    border-color: #d1dce8 !important;
+    line-height: normal !important;
+  }
+  body #root .analysis-filter-search .pm-unified-search-field input[type="search"]:focus-visible {
+    outline: 2px solid #8bb1dc !important;
+    outline-offset: 1px;
+    background: #fff !important;
+  }
+
+  body #root .analysis-filter-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+  }
+  body #root .analysis-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    min-height: 25px;
+    padding: 3px 7px;
+    border: 1px solid #dbe8f3 !important;
+    border-radius: 5px !important;
+    background: #eff5fb !important;
+    color: #315b82 !important;
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    box-shadow: none !important;
+    cursor: pointer;
+  }
+  body #root .analysis-filter-chip span { min-width: 0; overflow-wrap: anywhere; }
+  body #root .analysis-filter-chip svg { flex-shrink: 0; width: 13px; height: 13px; }
+  body #root .analysis-filter-chip:hover { background: #e4eef9 !important; border-color: #98b6d4 !important; }
+  body #root .analysis-filter-clear {
+    padding: 4px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: #174d83 !important;
+    background: transparent !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    box-shadow: none !important;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  body #root .analysis-filter-panel button:focus-visible {
+    outline: 2px solid #7da5cb;
+    outline-offset: 2px;
+  }
+  body #root .analysis-filter-panel .analysis-filter-toggle:focus-visible { outline-color: #c45310; }
+
+  body #root .analysis-filter-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 9px;
+    border-top: 1px solid #e3ebf3;
+    min-width: 0;
+  }
+  body #root .analysis-filter-fields[hidden] { display: none !important; }
+  body #root .analysis-filter-field-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 5px;
+    color: #61778d;
+    font-size: 12px !important;
+  }
+  body #root .analysis-filter-field-heading > span:first-child { color: #365778; font-weight: 500; }
+  body #root .analysis-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+    gap: 9px;
+    min-width: 0;
+    --pms-filter-h: 37px;
+    --pms-filter-label-h: 16px;
+    --pms-filter-gap: 5px;
+    --pms-filter-radius: 6px;
+  }
+  body #root .analysis-filter-grid :is(.pms-single-filter-label, .pms-multi-filter-label) {
+    color: #5d7188 !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body #root .analysis-filter-grid :is(.pms-single-filter-trigger, .pms-multi-filter-trigger) {
+    background: #f8fafc !important;
+    border-color: #d1dce8 !important;
+    padding: 0 10px !important;
+  }
+  body #root .analysis-filter-grid :is(.pms-single-filter-trigger-text, .pms-multi-filter-trigger-text) {
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    color: #38546e !important;
+  }
+  body #root .analysis-filter-grid .is-filtered :is(.pms-single-filter-trigger, .pms-multi-filter-trigger) {
+    background: #e8f1fb !important;
+    border-color: #8eb3d9 !important;
+  }
+  body #root .analysis-filter-grid .is-filtered :is(.pms-single-filter-trigger-text, .pms-multi-filter-trigger-text) {
+    font-weight: 500 !important;
+    color: #174d83 !important;
+  }
+  body #root .analysis-filter-grid :is(.pms-single-filter-trigger, .pms-multi-filter-trigger):hover,
+  body #root .analysis-filter-grid .is-open :is(.pms-single-filter-trigger, .pms-multi-filter-trigger) {
+    border-color: #87acd0 !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body #root .analysis-filter-toggle .analysis-filter-chevron { transition: none; }
+  }
+}
