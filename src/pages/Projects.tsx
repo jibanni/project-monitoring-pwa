@@ -591,81 +591,110 @@ export default function Projects() {
   ]
 
 
-  const filterFields = (
+  function desktopFilterClass(selected: boolean) {
+    return isDesktopViewport ? `registry-filter-control${selected ? ' is-filtered' : ''}` : ''
+  }
+
+  const filterControls = [
+    <SingleSelectFilter
+      key="province"
+      className={desktopFilterClass(Boolean(provinceFilter))}
+      label="Province/HUC"
+      value={provinceFilter}
+      options={[
+        { value: '', label: 'All Provinces/HUCs' },
+        ...provinces.map((province) => ({
+          value: province,
+          label: province,
+        })),
+      ]}
+      onChange={(value) => {
+        setProvinceFilter(value)
+        setMunicipalityFilter('')
+      }}
+    />,
+    <SingleSelectFilter
+      key="municipality"
+      className={desktopFilterClass(Boolean(municipalityFilter))}
+      label="LGU / Municipality"
+      value={municipalityFilter}
+      options={[
+        { value: '', label: 'All LGUs' },
+        ...municipalities.map((municipality) => ({
+          value: municipality,
+          label: municipality,
+        })),
+      ]}
+      onChange={setMunicipalityFilter}
+    />,
+    <MultiSelectFilter
+      key="program"
+      className={desktopFilterClass(programFilters.length > 0)}
+      label="Program"
+      options={programs}
+      values={programFilters}
+      onChange={setProgramFilters}
+      allLabel="All Programs"
+    />,
+    <MultiSelectFilter
+      key="funding-year"
+      className={desktopFilterClass(fundingYearFilters.length > 0)}
+      label="Funding Year"
+      options={fundingYears}
+      values={fundingYearFilters}
+      onChange={setFundingYearFilters}
+      allLabel="All Funding Years"
+      formatOptionLabel={(year) => formatFundingYear(year)}
+    />,
+    <SingleSelectFilter
+      key="status"
+      className={desktopFilterClass(Boolean(statusFilter))}
+      label="Status"
+      value={statusFilter}
+      options={[
+        { value: '', label: 'All Status' },
+        ...statuses.map((status) => ({
+          value: status,
+          label: status,
+        })),
+      ]}
+      onChange={setStatusFilter}
+    />,
+    <SingleSelectFilter
+      key="risk"
+      className={desktopFilterClass(Boolean(riskFilter))}
+      label="Risk"
+      value={riskFilter}
+      options={[
+        { value: '', label: 'All Risk Levels' },
+        ...risks.map((risk) => ({
+          value: risk,
+          label: risk,
+        })),
+      ]}
+      onChange={setRiskFilter}
+    />,
+  ]
+
+  const filterFields = isDesktopViewport ? (
+    <div className="registry-filter-groups">
+      <fieldset className="registry-filter-group">
+        <legend>Location</legend>
+        {filterControls.slice(0, 2)}
+      </fieldset>
+      <fieldset className="registry-filter-group">
+        <legend>Funding</legend>
+        {filterControls.slice(2, 4)}
+      </fieldset>
+      <fieldset className="registry-filter-group">
+        <legend>Monitoring</legend>
+        {filterControls.slice(4, 6)}
+      </fieldset>
+    </div>
+  ) : (
     <>
-      <SingleSelectFilter
-        label="Province/HUC"
-        value={provinceFilter}
-        options={[
-          { value: '', label: 'All Provinces/HUCs' },
-          ...provinces.map((province) => ({
-            value: province,
-            label: province,
-          })),
-        ]}
-        onChange={(value) => {
-          setProvinceFilter(value)
-          setMunicipalityFilter('')
-        }}
-      />
-
-      <SingleSelectFilter
-        label="LGU / Municipality"
-        value={municipalityFilter}
-        options={[
-          { value: '', label: 'All LGUs' },
-          ...municipalities.map((municipality) => ({
-            value: municipality,
-            label: municipality,
-          })),
-        ]}
-        onChange={setMunicipalityFilter}
-      />
-
-      <MultiSelectFilter
-        label="Program"
-        options={programs}
-        values={programFilters}
-        onChange={setProgramFilters}
-        allLabel="All Programs"
-      />
-
-      <MultiSelectFilter
-        label="Funding Year"
-        options={fundingYears}
-        values={fundingYearFilters}
-        onChange={setFundingYearFilters}
-        allLabel="All Funding Years"
-        formatOptionLabel={(year) => formatFundingYear(year)}
-      />
-
-      <SingleSelectFilter
-        label="Status"
-        value={statusFilter}
-        options={[
-          { value: '', label: 'All Status' },
-          ...statuses.map((status) => ({
-            value: status,
-            label: status,
-          })),
-        ]}
-        onChange={setStatusFilter}
-      />
-
-      <SingleSelectFilter
-        label="Risk"
-        value={riskFilter}
-        options={[
-          { value: '', label: 'All Risk Levels' },
-          ...risks.map((risk) => ({
-            value: risk,
-            label: risk,
-          })),
-        ]}
-        onChange={setRiskFilter}
-      />
-
-      {!isDesktopViewport && activeFilterCount > 0 && (
+      {filterControls}
+      {activeFilterCount > 0 && (
         <button type="button" className="projects-clear-btn pm-unified-clear" onClick={clearFilters}>
           Clear Filters
         </button>

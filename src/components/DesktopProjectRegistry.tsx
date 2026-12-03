@@ -50,10 +50,11 @@ type Props = {
   onUpdate: (id: string) => void
 }
 
-type IconName = 'search' | 'filter' | 'list' | 'table' | 'eye' | 'update' | 'refresh' | 'add' | 'import' | 'close' | 'previous' | 'next'
+type IconName = 'chevron' | 'search' | 'filter' | 'list' | 'table' | 'eye' | 'update' | 'refresh' | 'add' | 'import' | 'close' | 'previous' | 'next'
 
 function RegistryIcon({ name }: { name: IconName }) {
   const paths: Record<IconName, ReactNode> = {
+    chevron: <path d="m6 9 6 6 6-6"/>,
     search: <><circle cx="10.5" cy="10.5" r="6.25"/><path d="m15 15 4.5 4.5"/></>,
     filter: <><path d="M4 6h16M7 12h10M10 18h4"/></>,
     list: <><path d="M9 5h11M9 12h11M9 19h11"/><circle cx="4" cy="5" r=".8"/><circle cx="4" cy="12" r=".8"/><circle cx="4" cy="19" r=".8"/></>,
@@ -125,6 +126,7 @@ export default function DesktopProjectRegistry({
     key: typeof initialPreference?.pageKey === 'string' ? initialPreference.pageKey : '',
     index: Number.isInteger(initialPreference?.pageIndex) ? initialPreference.pageIndex : 0,
   }))
+  const hasActiveFilters = filterChips.length > 0 || Boolean(search.trim())
   const sortedRows = useMemo(() => sortRegistryRows(rows, sort), [rows, sort])
   const pageKey = JSON.stringify([filterSignature, sort, pageSize])
   const page = getRegistryPage(sortedRows, pageRequest.key === pageKey ? pageRequest.index : 0, pageSize)
@@ -156,7 +158,7 @@ export default function DesktopProjectRegistry({
             <RegistryIcon name="search"/>
             <input type="search" aria-label="Search projects" placeholder="Search project name, code, LGU or program…" value={search} onChange={event => onSearch(event.target.value)}/>
           </label>
-          <button type="button" className={`registry-tool-button registry-filter-toggle ${filtersOpen ? 'is-active' : ''}`} aria-expanded={filtersOpen} aria-controls="registry-desktop-filter-fields" onClick={onToggleFilters}><RegistryIcon name="filter"/> Filters {filterChips.length > 0 && <span className="registry-filter-number">{filterChips.length}</span>}</button>
+          <button type="button" className={`registry-tool-button registry-filter-toggle ${filtersOpen ? 'is-active' : ''}`} aria-expanded={filtersOpen} aria-controls="registry-desktop-filter-fields" onClick={onToggleFilters}><RegistryIcon name="filter"/> Filters {filterChips.length > 0 && <span className="registry-filter-number">{filterChips.length}</span>}<span className="registry-filter-chevron" aria-hidden="true"><RegistryIcon name="chevron"/></span></button>
           <label className="registry-sort"><span>Sort</span><select aria-label="Sort projects" value={sort} onChange={event => setSort(normalizeRegistrySort(event.target.value))}>{REGISTRY_SORT_OPTIONS.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
           <div className="registry-view-switch" role="group" aria-label="Registry view">
             <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')} title="List view"><RegistryIcon name="list"/><span>List</span></button>
@@ -165,9 +167,13 @@ export default function DesktopProjectRegistry({
         </div>
         <div className="registry-toolbar-detail">
           <div className="registry-filter-chips" aria-label="Active project filters">
-            {!filterChips.length && <span className="registry-no-filters">All provinces · All programs · All funding years · All statuses</span>}
+            <span className="registry-filter-summary">
+              <strong>{rows.length.toLocaleString()}</strong> {rows.length === total ? 'projects' : `of ${total.toLocaleString()} projects`}
+              {!hasActiveFilters && <span className="registry-summary-suffix"> · No filters applied</span>}
+            </span>
+            {filterChips.length > 0 && <span className="registry-chip-separator" aria-hidden="true"/>}
             {filterChips.map(chip => <button type="button" className="registry-filter-chip" key={chip.key} onClick={chip.onRemove} aria-label={`Remove filter ${chip.label}`}>{chip.label}<RegistryIcon name="close"/></button>)}
-            {(filterChips.length > 0 || search.trim()) && <button type="button" className="registry-clear-filters" onClick={onClearFilters}>Clear all</button>}
+            {hasActiveFilters && !filtersOpen && <button type="button" className="registry-clear-filters" onClick={onClearFilters}>Clear all</button>}
           </div>
           <div className="registry-toolbar-actions">
             <button type="button" className="registry-tool-button" title="Refresh projects" onClick={onRefresh} disabled={refreshing}><RegistryIcon name="refresh"/><span>{refreshing ? 'Refreshing…' : 'Refresh'}</span></button>
@@ -175,7 +181,13 @@ export default function DesktopProjectRegistry({
             {onAdd && <button type="button" className="registry-tool-button registry-primary" onClick={onAdd}><RegistryIcon name="add"/><span>Add project</span></button>}
           </div>
         </div>
-        <div id="registry-desktop-filter-fields" className="registry-filter-fields" hidden={!filtersOpen}>{filterFields}</div>
+        <div id="registry-desktop-filter-fields" className="registry-filter-fields" hidden={!filtersOpen}>
+          <div className="registry-filter-panel-heading">
+            <div className="registry-filter-panel-title"><RegistryIcon name="filter"/><h3>Refine projects</h3><span>Filters apply instantly</span></div>
+            <button type="button" className="registry-filter-reset" onClick={onClearFilters} disabled={!hasActiveFilters}><RegistryIcon name="refresh"/> Clear all</button>
+          </div>
+          {filterFields}
+        </div>
       </section>
 
       {errorMessage && total === 0 && !loading && <div className="registry-error" role="alert"><strong>Projects unavailable</strong><p>{errorMessage}</p><button type="button" className="registry-tool-button" onClick={onRefresh}>Retry</button></div>}

@@ -36,6 +36,21 @@ test('desktop registry renders a paginated list and table with permitted actions
     assert.ok(list.includes('Latest SWA remark'))
     assert.ok(!list.includes('Add project'))
     assert.ok(!list.includes('>Import<'))
+    assert.ok(list.includes('1,278</strong> projects'))
+    assert.ok(list.includes('No filters applied'))
+    assert.ok(list.includes('id="registry-desktop-filter-fields" class="registry-filter-fields" hidden=""'))
+    const filtered = renderToStaticMarkup(React.createElement(Registry, {
+      ...props, rows: rows.slice(0, 2), filtersOpen: true,
+      filterChips: [{key:'year:2026', label:'FY 2026', onRemove:noop}],
+      filterFields: React.createElement('fieldset', {className:'registry-filter-group'}, React.createElement('legend', null, 'Funding')),
+    }))
+    assert.ok(filtered.includes('2</strong> of 1,278 projects'))
+    assert.ok(filtered.includes('Refine projects'))
+    assert.ok(filtered.includes('Remove filter FY 2026'))
+    assert.ok(filtered.includes('aria-expanded="true"'))
+    assert.ok(filtered.includes('>Funding</legend>'))
+    assert.ok(filtered.includes('> Clear all</button>'))
+    assert.ok(!filtered.includes('No filters applied'))
     const pageKey = JSON.stringify(['[]', 'default', 25])
     globalThis.window = { localStorage: { getItem: () => JSON.stringify({ view: 'table', sort: 'default', pageSize: 25, pageKey, pageIndex: 1 }) } }
     const table = renderToStaticMarkup(React.createElement(Registry, { ...props, onImport: noop, onAdd: noop }))
