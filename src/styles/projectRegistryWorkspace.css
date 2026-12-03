@@ -1,0 +1,251 @@
+/* Desktop-only registry redesign. Mobile uses the existing Projects markup. */
+.registry-desktop-workspace { display: none; }
+@media (min-width: 1024px) {
+  #root .registry-desktop-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    padding-bottom: 18px;
+    color: #263d54;
+    --registry-border: #dce5ee;
+    --registry-blue: #174d83;
+  }
+  #root .registry-toolbar {
+    position: sticky;
+    top: calc(var(--app-header-live-h, var(--pms10-desktop-topbar-h, 74px)) + 8px);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--registry-border);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(15, 52, 91, .055);
+  }
+  body.pms10-has-advisories #root .registry-toolbar {
+    top: calc(var(--app-header-live-h, var(--pms10-desktop-topbar-h, 74px)) + var(--pms10-advisory-h, 40px) + 8px);
+  }
+  #root .registry-toolbar-searchline, #root .registry-toolbar-detail {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  #root .registry-toolbar-detail { justify-content: space-between; }
+  #root .registry-search-box {
+    display: flex;
+    align-items: center;
+    flex: 1 1 265px;
+    min-width: 0;
+    max-width: 100%;
+    height: 39px;
+    gap: 9px;
+    padding: 0 11px;
+    border: 1px solid #cdd9e6;
+    border-radius: 7px;
+    background: #f8fafc;
+    color: #55728e;
+  }
+  #root .registry-search-box:focus-within { outline: 2px solid #8bb1dc; outline-offset: 1px; background: #fff; }
+  #root .registry-search-box svg { flex: 0 0 18px; width: 18px; height: 18px; }
+  #root .registry-search-box input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    border: 0 !important;
+    outline: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #17364f;
+    font-size: 13.5px !important;
+    font-weight: 400 !important;
+  }
+  #root .registry-tool-button, #root .registry-view-switch button, #root .registry-page-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid #d5dfe9;
+    border-radius: 7px;
+    background: white;
+    color: #315375;
+    box-shadow: none;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #root .registry-tool-button svg, #root .registry-view-switch svg { width: 17px; height: 17px; flex-shrink: 0; }
+  #root .registry-tool-button:hover, #root .registry-view-switch button:hover, #root .registry-page-arrow:hover:not(:disabled) { background: #f0f5fa; color: #174d83; }
+  #root .registry-tool-button:disabled, #root .registry-page-arrow:disabled { opacity: .45; cursor: default; }
+  #root .registry-filter-toggle.is-active { background: #eaf2fb; border-color: #a6c0dc; color: #174d83; }
+  #root .registry-filter-number { min-width: 18px; height: 18px; display: grid; place-items: center; background: #185187; color: white; border-radius: 4px; font-size: 11px; }
+  #root .registry-sort, #root .registry-page-size { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; color: #6a7d90; font-size: 12px; }
+  #root .registry-sort select, #root .registry-page-size select {
+    min-height: 36px;
+    max-width: 222px;
+    padding: 5px 8px;
+    border: 1px solid #cdd9e6;
+    border-radius: 7px;
+    color: #314d68;
+    background: white;
+    font: inherit;
+    font-size: 12.5px;
+  }
+  #root .registry-view-switch { display: flex; border: 1px solid #d5dfe9; border-radius: 7px; overflow: hidden; }
+  #root .registry-view-switch button { border: 0; border-radius: 0; min-height: 34px; }
+  #root .registry-view-switch button + button { border-left: 1px solid #d5dfe9; }
+  #root .registry-view-switch button[aria-pressed="true"] { background: #e8f1fa; color: #174d83; font-weight: 600 !important; }
+  #root .registry-filter-chips { display: flex; align-items: center; flex: 1 1 260px; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  #root .registry-no-filters { color: #667e94; font-size: 12px; line-height: 1.5; }
+  #root .registry-filter-chip {
+    display: inline-flex; align-items: center; gap: 5px; min-height: 25px; max-width: 100%; padding: 3px 7px;
+    background: #eff5fb; border: 1px solid #dbe8f3; border-radius: 5px; color: #315b82;
+    font-size: 11.5px !important; font-weight: 400 !important; cursor: pointer; overflow-wrap: anywhere;
+  }
+  #root .registry-filter-chip svg { width: 13px; height: 13px; flex-shrink: 0; }
+  #root .registry-clear-filters { border: 0; padding: 4px; background: transparent; color: #174d83; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  #root .registry-toolbar-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  #root .registry-toolbar-actions .registry-tool-button { min-height: 32px; }
+  #root .registry-toolbar-actions .registry-primary { background: #174d83; border-color: #174d83; color: white; }
+  #root .registry-toolbar-actions .registry-primary:hover { background: #0f3e6e; }
+  #root .registry-filter-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    align-items: end;
+    gap: 10px;
+    padding: 12px 0 2px;
+    border-top: 1px solid var(--registry-border);
+  }
+  #root .registry-filter-fields[hidden] { display: none !important; }
+  #root .registry-records {
+    width: 100%; min-width: 0; border: 1px solid var(--registry-border); border-radius: 10px;
+    background: #fff; overflow: hidden;
+    container-type: inline-size;
+    container-name: registry;
+  }
+  #root .registry-records-heading, #root .registry-records-footer {
+    min-height: 58px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    padding: 10px 15px; border-bottom: 1px solid var(--registry-border);
+  }
+  #root .registry-records-heading h2 { margin: 0; font-size: 15px !important; line-height: 1.2; font-weight: 600 !important; color: #173b60; }
+  #root .registry-records-heading p { margin: 3px 0 0; font-size: 12px; color: #64778b; font-weight: 400; }
+  #root .registry-page-controls, #root .registry-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+  #root .registry-page-count { color: #64778b; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #root .registry-page-arrow { width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 5px; }
+  #root .registry-page-arrow svg { width: 16px; height: 16px; }
+  #root .registry-list-heading, #root .registry-list-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(114px, 150px) minmax(126px, 166px) 146px;
+    gap: 14px;
+    align-items: center;
+    padding: 9px 16px;
+  }
+  #root .registry-list-heading {
+    background: #f3f7fb;
+    color: #667f96;
+    border-bottom: 1px solid var(--registry-border);
+    font-size: 10.5px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  #root .registry-list-row { min-height: 73px; border-bottom: 1px solid #e7edf3; border-left: 3px solid transparent; padding-left: 13px; }
+  #root .registry-list-row:last-child { border-bottom: 0; }
+  #root .registry-list-row:hover, #root .registry-table tbody tr:hover { background: #f7fafe; }
+  #root .registry-list-row.risk-high { border-left-color: #ca4949; }
+  #root .registry-list-row.risk-moderate { border-left-color: #db9c38; }
+  #root .registry-list-row.risk-low { border-left-color: #84a8ca; }
+  #root .registry-project-info { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
+  #root .registry-program { color: #a7631a; font-size: 11px !important; font-weight: 500 !important; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #root .registry-title-button {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    line-height: 1.32 !important;
+    color: #173957;
+    box-shadow: none;
+    border-radius: 0;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  #root .registry-title-button:hover { text-decoration: underline; text-underline-offset: 2px; color: #185a94; }
+  #root .registry-project-location, #root .registry-code, #root .registry-table-location { color: #697c8d; font-size: 12px; font-weight: 400; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #root .registry-status-stack, #root .registry-progress { display: flex; flex-direction: column; min-width: 0; gap: 4px; }
+  #root .registry-status-text { display: inline-flex; align-items: center; gap: 6px; color: #50657b; font-size: 12px; font-weight: 500; line-height: 1.2; }
+  #root .registry-status-text i { width: 7px; height: 7px; min-width: 7px; border-radius: 50%; background: currentColor; }
+  #root .registry-status-text.tone-completed { color: #167748; }
+  #root .registry-status-text.tone-ongoing { color: #a76516; }
+  #root .registry-status-text.tone-delayed, #root .registry-status-text.tone-suspended, #root .registry-status-text.tone-terminated, #root .registry-status-text.tone-cancelled { color: #ac4343; }
+  #root .registry-risk-text, #root .registry-variance { font-size: 11px; line-height: 1.3; color: #74879a; font-weight: 400; }
+  #root .registry-risk-text.tone-high, #root .registry-variance.tone-behind { color: #b33b3b; }
+  #root .registry-risk-text.tone-moderate { color: #a56a1c; }
+  #root .registry-variance.tone-ahead { color: #19854e; }
+  #root .registry-progress-line { display: flex; align-items: center; gap: 7px; }
+  #root .registry-progress progress { appearance: none; width: 100%; min-width: 30px; flex: 1 1 auto; height: 6px; border: 0; border-radius: 5px; overflow: hidden; background: #e5edf4; color: #2874b9; }
+  #root .registry-progress progress::-webkit-progress-bar { background: #e5edf4; border-radius: 5px; }
+  #root .registry-progress progress::-webkit-progress-value { background: #2874b9; border-radius: 5px; }
+  #root .registry-progress progress::-moz-progress-bar { background: #2874b9; border-radius: 5px; }
+  #root .registry-progress-value { font-size: 12px; font-weight: 500; color: #315c84; font-variant-numeric: tabular-nums; min-width: 32px; text-align: right; }
+  #root .registry-progress-unrecorded { color: #74879a; font-size: 12px; }
+  #root .registry-row-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; }
+  #root .registry-icon-action {
+    display: inline-flex; gap: 4px; align-items: center; justify-content: center; min-height: 34px;
+    padding: 4px 3px; border: 0; border-radius: 3px; background: transparent;
+    color: #25669f; font-size: 12px !important; font-weight: 500 !important; cursor: pointer; box-shadow: none; white-space: nowrap;
+  }
+  #root .registry-icon-action.update { color: #b66420; }
+  #root .registry-icon-action svg { width: 17px; height: 17px; flex-shrink: 0; }
+  #root .registry-icon-action:hover { background: #eaf2fb; }
+  #root .registry-icon-action.update:hover { background: #fff3e8; }
+  #root .registry-table-scroll { width: 100%; overflow: auto; }
+  #root .registry-table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+  #root .registry-table th { text-align: left; padding: 11px 12px; background: #f3f7fb; color: #627a91; font-size: 11px; font-weight: 600; border-bottom: 1px solid var(--registry-border); }
+  #root .registry-table th:nth-child(1) { width: 32%; }
+  #root .registry-table th:nth-child(2) { width: 18%; }
+  #root .registry-table th:nth-child(3) { width: 13%; }
+  #root .registry-table th:nth-child(4) { width: 12%; }
+  #root .registry-table th:nth-child(5) { width: 14%; }
+  #root .registry-table th:nth-child(6) { width: 11%; }
+  #root .registry-table td { padding: 10px 12px; border-bottom: 1px solid #e7edf3; vertical-align: middle; overflow: hidden; }
+  #root .registry-table td .registry-code { display: block; margin-top: 4px; }
+  #root .registry-table td .registry-table-location { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; }
+  #root .registry-table td .registry-program { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
+  #root .registry-table .registry-icon-action span { display: none; }
+  #root .registry-table .registry-icon-action { width: 31px; }
+  #root .registry-records-footer { border-bottom: 0; border-top: 1px solid var(--registry-border); min-height: 46px; justify-content: flex-end; }
+  #root .registry-empty { display: grid; justify-items: center; gap: 7px; text-align: center; padding: 46px 20px; }
+  #root .registry-empty h3 { margin: 0; color: #315375; font-size: 16px; font-weight: 500; }
+  #root .registry-empty p { margin: 0; color: #6b8195; font-size: 13px; }
+  #root .registry-error { border: 1px solid #e4baba; border-radius: 8px; background: #fff7f7; color: #9e4545; padding: 12px; }
+  #root .registry-refresh-note { font-size: 12px; color: #64809c; }
+  #root .registry-desktop-workspace button:focus-visible, #root .registry-desktop-workspace select:focus-visible, #root .registry-table-scroll:focus-visible { outline: 2px solid #4e8fca; outline-offset: 2px; }
+  @container registry (max-width: 1050px) {
+    #root .registry-list-heading, #root .registry-list-row { grid-template-columns: minmax(0, 1fr) minmax(98px, 120px) minmax(90px, 128px) 78px; gap: 10px; }
+    #root .registry-list-row .registry-icon-action span { display: none; }
+    #root .registry-list-row .registry-icon-action { width: 30px; }
+    #root .registry-list-row .registry-row-actions { gap: 6px; }
+  }
+  @container registry (max-width: 650px) {
+    #root .registry-list-heading, #root .registry-list-row { grid-template-columns: minmax(0, 1fr) 94px 94px 65px; gap: 8px; padding-right: 10px; }
+    #root .registry-list-row .registry-row-actions { gap: 3px; }
+  }
+}

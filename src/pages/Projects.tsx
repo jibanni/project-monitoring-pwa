@@ -7,6 +7,9 @@ import { offlineDb } from '../lib/offlineDb'
 import { useSharedProjects } from '../lib/projectDataCache'
 import { useAuth } from '../context/AuthContext'
 import { useDesktopViewport } from '../hooks/useDesktopViewport'
+import DesktopProjectRegistry from '../components/DesktopProjectRegistry'
+import type { DesktopRegistryRow } from '../components/DesktopProjectRegistry'
+import { getRegistryPhysical } from '../utils/projectRegistryDesktop'
 import { readPageView, writePageView } from '../lib/pageViewMemory'
 import ActionMenu, { type ActionMenuItem } from '../components/ActionMenu'
 import MultiSelectFilter from '../components/MultiSelectFilter'
@@ -586,6 +589,151 @@ export default function Projects() {
   ]
 
 
+  const filterFields = (
+    <>
+      <SingleSelectFilter
+        label="Province/HUC"
+        value={provinceFilter}
+        options={[
+          { value: '', label: 'All Provinces/HUCs' },
+          ...provinces.map((province) => ({
+            value: province,
+            label: province,
+          })),
+        ]}
+        onChange={(value) => {
+          setProvinceFilter(value)
+          setMunicipalityFilter('')
+        }}
+      />
+
+      <SingleSelectFilter
+        label="LGU / Municipality"
+        value={municipalityFilter}
+        options={[
+          { value: '', label: 'All LGUs' },
+          ...municipalities.map((municipality) => ({
+            value: municipality,
+            label: municipality,
+          })),
+        ]}
+        onChange={setMunicipalityFilter}
+      />
+
+      <MultiSelectFilter
+        label="Program"
+        options={programs}
+        values={programFilters}
+        onChange={setProgramFilters}
+        allLabel="All Programs"
+      />
+
+      <MultiSelectFilter
+        label="Funding Year"
+        options={fundingYears}
+        values={fundingYearFilters}
+        onChange={setFundingYearFilters}
+        allLabel="All Funding Years"
+        formatOptionLabel={(year) => formatFundingYear(year)}
+      />
+
+      <SingleSelectFilter
+        label="Status"
+        value={statusFilter}
+        options={[
+          { value: '', label: 'All Status' },
+          ...statuses.map((status) => ({
+            value: status,
+            label: status,
+          })),
+        ]}
+        onChange={setStatusFilter}
+      />
+
+      <SingleSelectFilter
+        label="Risk"
+        value={riskFilter}
+        options={[
+          { value: '', label: 'All Risk Levels' },
+          ...risks.map((risk) => ({
+            value: risk,
+            label: risk,
+          })),
+        ]}
+        onChange={setRiskFilter}
+      />
+
+      {!isDesktopViewport && activeFilterCount > 0 && (
+        <button type="button" className="projects-clear-btn pm-unified-clear" onClick={clearFilters}>
+          Clear Filters
+        </button>
+      )}
+    </>
+  )
+
+  const desktopRows = useMemo<DesktopRegistryRow[]>(() => {
+    if (!isDesktopViewport) return []
+    return filteredProjects.map(project => {
+      const status = getRegistryStatus(project)
+      const risk = getRegistryRisk(project)
+      const variance = getTargetPhysicalInfo(project)
+      return {
+        id: project.id,
+        title: textValue(project.project_name) || 'Untitled Project',
+        code: textValue(project.subaybayan_project_code),
+        funding: formatFundingDisplay(project),
+        fundingYear: project.funding_year,
+        location: [project.barangay, project.municipality, project.province].map(textValue).filter(Boolean).join(', ') || 'No location encoded',
+        status,
+        statusTone: getStatusClass(status),
+        risk,
+        riskTone: getRiskClass(risk),
+        physical: getRegistryPhysical(project.physical_accomplishment),
+        variance: getRegistryPhysical(project.target_physical_accomplishment) === null ? null : variance.compactLabel,
+        varianceTone: variance.className,
+        updatedAt: project.updated_at,
+        canUpdate: canUpdateProjectByAor(project, auth),
+      }
+    })
+  }, [filteredProjects, auth, isDesktopViewport])
+
+  if (isDesktopViewport) {
+    const chips = [
+      ...(provinceFilter ? [{ key: 'province', label: provinceFilter, onRemove: () => { setProvinceFilter(''); setMunicipalityFilter('') } }] : []),
+      ...(municipalityFilter ? [{ key: 'municipality', label: municipalityFilter, onRemove: () => setMunicipalityFilter('') }] : []),
+      ...programFilters.map(program => ({ key: `program:${program}`, label: program, onRemove: () => setProgramFilters(values => values.filter(value => value !== program)) })),
+      ...fundingYearFilters.map(year => ({ key: `year:${year}`, label: formatFundingYear(year), onRemove: () => setFundingYearFilters(values => values.filter(value => value !== year)) })),
+      ...(statusFilter ? [{ key: 'status', label: statusFilter, onRemove: () => setStatusFilter('') }] : []),
+      ...(riskFilter ? [{ key: 'risk', label: `Risk: ${riskFilter}`, onRemove: () => setRiskFilter('') }] : []),
+    ]
+    return (
+      <DesktopProjectRegistry
+        rows={desktopRows}
+        total={allowedProjects.length}
+        search={searchTerm}
+        onSearch={setSearchTerm}
+        filtersOpen={filtersOpen}
+        onToggleFilters={() => setFiltersOpen(open => !open)}
+        onClearFilters={clearFilters}
+        filterChips={chips}
+        filterSignature={JSON.stringify([searchTerm, provinceFilter, municipalityFilter, programFilters, fundingYearFilters, statusFilter, riskFilter])}
+        filterFields={filterFields}
+        loading={loading}
+        refreshing={refreshing}
+        errorMessage={errorMessage}
+        onRefresh={loadProjects}
+        onImport={isAdmin ? () => navigate('/projects/import-subaybayan') : undefined}
+        onAdd={canCreateProject ? () => navigate('/projects/create') : undefined}
+        onView={id => navigate(`/projects/${id}`)}
+        onUpdate={id => {
+          const project = filteredProjects.find(record => record.id === id)
+          if (project && canUpdateProjectByAor(project, auth)) navigate(`/projects/${id}/updates`, { state: { project } })
+        }}
+      />
+    )
+  }
+
+
   return (
     <div
       className={`projects-page ${
@@ -728,83 +876,7 @@ export default function Projects() {
           </label>
 
           <div className="projects-filter-grid pm-unified-filter-grid">
-            <SingleSelectFilter
-              label="Province/HUC"
-              value={provinceFilter}
-              options={[
-                { value: '', label: 'All Provinces/HUCs' },
-                ...provinces.map((province) => ({
-                  value: province,
-                  label: province,
-                })),
-              ]}
-              onChange={(value) => {
-                setProvinceFilter(value)
-                setMunicipalityFilter('')
-              }}
-            />
-
-            <SingleSelectFilter
-              label="LGU / Municipality"
-              value={municipalityFilter}
-              options={[
-                { value: '', label: 'All LGUs' },
-                ...municipalities.map((municipality) => ({
-                  value: municipality,
-                  label: municipality,
-                })),
-              ]}
-              onChange={setMunicipalityFilter}
-            />
-
-            <MultiSelectFilter
-              label="Program"
-              options={programs}
-              values={programFilters}
-              onChange={setProgramFilters}
-              allLabel="All Programs"
-            />
-
-            <MultiSelectFilter
-              label="Funding Year"
-              options={fundingYears}
-              values={fundingYearFilters}
-              onChange={setFundingYearFilters}
-              allLabel="All Funding Years"
-              formatOptionLabel={(year) => formatFundingYear(year)}
-            />
-
-            <SingleSelectFilter
-              label="Status"
-              value={statusFilter}
-              options={[
-                { value: '', label: 'All Status' },
-                ...statuses.map((status) => ({
-                  value: status,
-                  label: status,
-                })),
-              ]}
-              onChange={setStatusFilter}
-            />
-
-            <SingleSelectFilter
-              label="Risk"
-              value={riskFilter}
-              options={[
-                { value: '', label: 'All Risk Levels' },
-                ...risks.map((risk) => ({
-                  value: risk,
-                  label: risk,
-                })),
-              ]}
-              onChange={setRiskFilter}
-            />
-
-            {activeFilterCount > 0 && (
-              <button type="button" className="projects-clear-btn pm-unified-clear" onClick={clearFilters}>
-                Clear Filters
-              </button>
-            )}
+            {filterFields}
           </div>
         </div>
       </section>
