@@ -6,6 +6,7 @@ import {
 } from '../data/region10Directory'
 import { toProjectTitleCase } from '../utils/projectTitleCase'
 import { normalizeFundingProgramName } from '../utils/program'
+import { getLatestNumberedIndex, getMonthlyValue, parseMonthlyPercentage } from '../utils/subayMonthlyUpdate'
 
 /*
   PMS10 SubayBAYAN guided parser.
@@ -313,7 +314,7 @@ function parseNumber(value: unknown) {
 
   if (!rawValue) return 0
 
-  // Some 2025+ columns contain component lines like:
+  // Some 2025+ columns contain numbered monthly reports like:
   // 1). 20.00
   // 2). 10.00
   // For project-level fields, use the last numeric value, which normally
@@ -929,8 +930,8 @@ export function projectPayloadFromSubayRecord(
     // A missing source value remains null (unknown), NOT an engineer's
     // previously entered amount. Zero is kept as a legitimate source value.
     Object.assign(payload, {
-      // Preserve original official component-level CL / CM / CP fields.
-      // CL SLIPPAGE can contain several numbered components, so do not
+      // Preserve original official monthly CL / CM / CP histories.
+      // CL SLIPPAGE can contain several numbered months, so do not
       // collapse it to the old project.slippage numeric field or mix it
       // with risk/remarks entered by engineers in project_updates.
       subay_source_slippage_raw: record.subayFormat === 'fy2025_above'
@@ -1136,12 +1137,27 @@ function parseRecordFromRow(
         ? 100
         : null
       : textValue(physicalValue) ? parsePercent(physicalValue) : null
+  // Match all current Form 2 values to the latest reporting entry.
+  // Column 74 contains the chronologically numbered reporting months.
+  const monthlyIndex = profile.id === 'fy2025_above'
+    ? getLatestNumberedIndex(
+        row[74],
+        getProfileCell(row, profile, 'riskLevel'),
+        getProfileCell(row, profile, 'targetPhysicalAccomplishment'),
+        getProfileCell(row, profile, 'slippage'),
+      )
+    : null
+  const latestTarget = profile.id === 'fy2025_above'
+    ? parseMonthlyPercentage(getMonthlyValue(getProfileCell(row, profile, 'targetPhysicalAccomplishment'), monthlyIndex))
+    : null
   const targetPhysicalAccomplishment =
     profile.id === 'sglgif_portal'
       ? null
-      : textValue(getProfileCell(row, profile, 'targetPhysicalAccomplishment'))
-        ? parsePercent(getProfileCell(row, profile, 'targetPhysicalAccomplishment'))
-        : null
+      : profile.id === 'fy2025_above'
+        ? latestTarget === null ? null : Math.min(100, Math.max(0, latestTarget))
+        : textValue(getProfileCell(row, profile, 'targetPhysicalAccomplishment'))
+          ? parsePercent(getProfileCell(row, profile, 'targetPhysicalAccomplishment'))
+          : null
   const disbursementAmount =
     profile.id === 'sglgif_portal'
       ? null
@@ -1220,7 +1236,9 @@ function parseRecordFromRow(
       profile.id === 'sglgif_portal'
         ? 'None'
         : normalizeRiskLevel(
-            getProfileCell(row, profile, 'riskLevel'),
+            profile.id === 'fy2025_above'
+              ? getMonthlyValue(getProfileCell(row, profile, 'riskLevel'), monthlyIndex)
+              : getProfileCell(row, profile, 'riskLevel'),
             physicalAccomplishment,
             status,
           ),

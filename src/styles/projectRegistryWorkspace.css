@@ -197,6 +197,9 @@
   #root .registry-status-text.tone-delayed, #root .registry-status-text.tone-suspended, #root .registry-status-text.tone-terminated, #root .registry-status-text.tone-cancelled { color: #ac4343; }
   #root .registry-risk-text, #root .registry-variance { font-size: 11px; line-height: 1.3; color: #74879a; font-weight: 400; }
   #root .registry-risk-text.tone-high, #root .registry-variance.tone-behind { color: #b33b3b; }
+  #root .registry-risk-text.tone-high { font-size: 12px; font-weight: 600; }
+  #root .registry-risk-text.tone-current-good { color: #19854e; font-size: 12px; font-weight: 500; }
+  #root .registry-risk-detail { color: #687b8e; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   #root .registry-risk-text.tone-moderate { color: #a56a1c; }
   #root .registry-variance.tone-ahead { color: #19854e; }
   #root .registry-progress-line { display: flex; align-items: center; gap: 7px; }

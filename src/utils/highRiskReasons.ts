@@ -1,5 +1,7 @@
 import { getPmsProjectStatus } from './projectStatus'
 import { getContractExpirationInfo, getProjectSlippageVariance } from './projectVariance'
+import { getLatestSubayMonthlyUpdate } from './subayMonthlyUpdate'
+export { parseNumberedSubaySource } from './subayMonthlyUpdate'
 
 export type HighRiskCauseKey = 'expired' | 'criticalStatus' | 'slippage' | 'other'
 
@@ -16,55 +18,11 @@ export const HIGH_RISK_CAUSE_META: Record<HighRiskCauseKey, { label: string; col
   other: { label: 'Other / Unspecified', color: '#64748b' },
 }
 
-type NumberedSourceEntry = { index: number; value: string }
-
-/**
- * SubayBAYAN FY 2025+ stores CL slippage and risk classifications as
- * separately numbered strings such as "1). -20.00 2). 0.00".
- * Match the numbered CL components; do not read a negative value from
- * a different component and label it as the recorded High Risk cause.
- */
-export function parseNumberedSubaySource(value: unknown): NumberedSourceEntry[] {
-  const source = typeof value === 'string' ? value : ''
-  if (!source.trim()) return []
-
-  // Do not consume the space before the next index; consecutive blank
-  // components ("1). 2).") must remain distinguishable.
-  const positions = Array.from(source.matchAll(/(\d+)\)\.\s*/g))
-  return positions.map((match, position) => ({
-    index: Number(match[1]),
-    value: source
-      .slice(match.index! + match[0].length, positions[position + 1]?.index)
-      .trim(),
-  }))
-}
-
-function parseSourcePercentage(value: string): number | null {
-  const trimmed = value.trim()
-  if (!/^[+-]?\d+(?:\.\d+)?\s*%?$/.test(trimmed)) return null
-  const parsed = Number(trimmed.replace('%', '').trim())
-  return Number.isFinite(parsed) ? parsed : null
-}
-
 export function getHighRiskSlippageEvidence(project: Record<string, any>) {
-  // A field/inspection snapshot is never analyzed with the official extract
-  // component strings inherited from the corresponding masterlist record.
-  if (project.pms10_progress_source === 'onsite') return []
-
-  const slippageRows = parseNumberedSubaySource(project.subay_source_slippage_raw)
-  const riskRows = parseNumberedSubaySource(project.subay_source_risk_details_raw)
-  const highRiskIndices = new Set(
-    riskRows
-      .filter((row) => /\bhigh\s*risk\b/i.test(row.value))
-      .map((row) => row.index),
-  )
-
-  const values = slippageRows
-    .filter((row) => riskRows.length === 0 || highRiskIndices.has(row.index))
-    .map((row) => ({ index: row.index, value: parseSourcePercentage(row.value) }))
-    .filter((row): row is { index: number; value: number } => row.value !== null && row.value <= -15)
-
-  return values
+  const latest = getLatestSubayMonthlyUpdate(project)
+  if (!latest || !/\bhigh\s*risk\b/i.test(latest.risk)) return []
+  if (latest.slippage === null || latest.slippage > -15) return []
+  return [{ index: latest.index, value: latest.slippage }]
 }
 
 function displayDate(date: string) {
@@ -108,16 +66,14 @@ export function getPmsHighRiskCauses(project: Record<string, any>): HighRiskCaus
   const officialSlippage = getHighRiskSlippageEvidence(project)
   if (officialSlippage.length) {
     const worst = Math.min(...officialSlippage.map((item) => item.value))
-    const components = officialSlippage.map((item) => `CL ${item.index}`).join(', ')
+    const latestEntry = officialSlippage[0].index
     reasons.push({
       key: 'slippage',
       label: HIGH_RISK_CAUSE_META.slippage.label,
-      detail: `Worst slippage: ${worst.toFixed(2)} pp · ${components} (SubayBAYAN extract)`,
+      detail: `Latest slippage: ${worst.toFixed(2)} pp · monthly entry ${latestEntry} (SubayBAYAN)`,
     })
-  } else {
-    // For imported FY 2025+ records the scalar slippage field may be zero
-    // even when component-level figures are negative. The source entries
-    // above take precedence; this is only a fallback when genuinely present.
+  } else if (!getLatestSubayMonthlyUpdate(project)) {
+    // Only fall back for records without monthly source history.
     const scalar = getProjectSlippageVariance(project)
     if (Number.isFinite(scalar) && scalar <= -15) {
       reasons.push({
@@ -130,11 +86,12 @@ export function getPmsHighRiskCauses(project: Record<string, any>): HighRiskCaus
 
   if (reasons.length) return reasons
 
+  const latest = getLatestSubayMonthlyUpdate(project)
   return [{
     key: 'other',
     label: HIGH_RISK_CAUSE_META.other.label,
     detail: project.pms10_progress_source === 'onsite'
       ? 'Actual On-Site reports High Risk; no supporting cause is available in the monitoring snapshot.'
-      : 'SubayBAYAN reports High Risk; the imported records do not specify a verifiable contract expiry or qualifying slippage value.',
+      : latest?.remarks || 'SubayBAYAN reports High Risk; the latest imported report does not specify a verifiable contract expiry or qualifying slippage value.',
   }]
 }

@@ -1359,6 +1359,8 @@ export default function ProjectUpdates() {
   const autoRiskLevel = useMemo(
     () => getPmsRiskLevel({
       ...(project || {}),
+      // This is an inspection draft, not the imported monthly report.
+      pms10_progress_source: project?.subaybayan_project_code ? 'onsite' : undefined,
       status: projectStatus,
       physical_accomplishment:
         physicalAccomplishment ===''

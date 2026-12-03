@@ -10,6 +10,8 @@ import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import DesktopProjectRegistry from '../components/DesktopProjectRegistry'
 import type { DesktopRegistryRow } from '../components/DesktopProjectRegistry'
 import { getRegistryPhysical } from '../utils/projectRegistryDesktop'
+import { getLatestSubayMonthlyUpdate } from '../utils/subayMonthlyUpdate'
+import { getPmsHighRiskCauses } from '../utils/highRiskReasons'
 import { readPageView, writePageView } from '../lib/pageViewMemory'
 import ActionMenu, { type ActionMenuItem } from '../components/ActionMenu'
 import MultiSelectFilter from '../components/MultiSelectFilter'
@@ -677,6 +679,14 @@ export default function Projects() {
       const status = getRegistryStatus(project)
       const risk = getRegistryRisk(project)
       const variance = getTargetPhysicalInfo(project)
+      const latest = textValue(project.subaybayan_project_code) ? getLatestSubayMonthlyUpdate(project) : null
+      const latestRiskText = latest?.risk.trim().toLowerCase()
+      const riskLabel = status !== 'Completed' && risk === 'None' && latest
+        ? latestRiskText === 'ahead' ? 'Ahead' : latestRiskText === 'on schedule' ? 'On schedule' : latestRiskText === 'no risk' ? 'No risk' : !latestRiskText ? 'Risk not recorded' : null
+        : null
+      const riskDetail = risk === 'High'
+        ? latest?.remarks || getPmsHighRiskCauses(project).map(cause => cause.label === 'Other / Unspecified' ? 'Reason not recorded' : cause.label).join(' · ')
+        : null
       return {
         id: project.id,
         title: textValue(project.project_name) || 'Untitled Project',
@@ -688,6 +698,8 @@ export default function Projects() {
         statusTone: getStatusClass(status),
         risk,
         riskTone: getRiskClass(risk),
+        riskLabel,
+        riskDetail,
         physical: getRegistryPhysical(project.physical_accomplishment),
         variance: getRegistryPhysical(project.target_physical_accomplishment) === null ? null : variance.compactLabel,
         varianceTone: variance.className,

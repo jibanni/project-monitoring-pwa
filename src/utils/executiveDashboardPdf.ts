@@ -1,4 +1,5 @@
 import { getPmsProjectStatus, getPmsRiskLevel } from './projectStatus'
+import { getLatestSubayMonthlyUpdate } from './subayMonthlyUpdate'
 import { isProjectEligibleForAggregatePerformance } from './projectMetricEligibility'
 
 type ProjectRecord = Record<string, any>
@@ -705,24 +706,6 @@ export async function exportExecutiveDashboardPdf(
 
   type RiskLevel = 'None' | 'Low' | 'Moderate' | 'High'
 
-  // SubayBAYAN FY 2025+ exports can contain multiple numbered components,
-  // e.g. "1). -50.00\n2). -45.00" under CL SLIPPAGE. These fields must
-  // NEVER be substituted with engineer/project_updates data.
-  const sourceComponents = (raw: unknown): Array<{ number: number; value: string }> =>
-    text(raw).replace(/\r/g, '').split('\n').map((line, index) => {
-      const match = line.match(/^\s*(\d+)\)\.?\s*(.*)$/)
-      return {
-        number: match ? Number(match[1]) : index + 1,
-        value: (match ? match[2] : line).trim(),
-      }
-    }).filter((entry) => Boolean(entry.value))
-
-  const numericSlippage = (raw: string): number | null => {
-    const match = raw.match(/^\s*([-+]?\d+(?:\.\d+)?)/)
-    if (!match) return null
-    const result = Number(match[1])
-    return Number.isFinite(result) ? result : null
-  }
   const sourceRemark = (raw: string): boolean =>
     Boolean(raw.trim()) && !/^(?:-|none|n\/a|nil|no remarks?|not applicable)$/i.test(raw.trim())
 
@@ -750,42 +733,13 @@ export async function exportExecutiveDashboardPdf(
     if (level === 'None') return { level, remarks: '' }
 
     const reasons: string[] = []
-    const rawSlippage = text(official.subay_source_slippage_raw)
-    const officialSourceRemarks = text(official.subay_source_remarks_raw)
-
-    const slipComponents = sourceComponents(rawSlippage)
-      .map((entry) => ({ ...entry, numeric: numericSlippage(entry.value) }))
-    const negative = slipComponents
-      .filter((entry) => entry.numeric !== null && entry.numeric < 0)
-      .sort((a, b) => (a.numeric ?? 0) - (b.numeric ?? 0))
-
-    if (negative.length) {
-      // Show the actual official CL negative figure without lengthy risk
-      // explanations. Preserve component numbers when multiple items exist.
-      const shown = negative.slice(0, 3).map((entry) =>
-        entry.numeric!.toFixed(2) + '%' +
-        (negative.length > 1 ? ' (C' + entry.number + ')' : ''))
-      reasons.push('Slippage: ' + shown.join(', ') +
-        (negative.length > shown.length ? ' (+' + (negative.length - shown.length) + ' more)' : ''))
+    // CL and CP are monthly histories: use the same latest entry as CM.
+    const latest = getLatestSubayMonthlyUpdate(official)
+    if (latest?.slippage != null && latest.slippage < 0) {
+      reasons.push('Slippage: ' + latest.slippage.toFixed(2) + '%')
     }
-
-    // CP REMARKS comes from the original SubayBAYAN masterlist (not engineers).
-    const officialNotes = sourceComponents(officialSourceRemarks)
-      .filter((entry) => sourceRemark(entry.value))
-    const seen = new Set<string>()
-    const deduplicatedNotes = officialNotes.filter((entry) => {
-      const value = entry.value.toLowerCase()
-      if (seen.has(value)) return false
-      seen.add(value)
-      return true
-    })
-    if (deduplicatedNotes.length) {
-      const shown = deduplicatedNotes.slice(0, 2).map((entry) =>
-        entry.value.slice(0, 145) +
-        (deduplicatedNotes.length > 1 ? ' (C' + entry.number + ')' : ''))
-      reasons.push('Remarks: ' + shown.join('; ') +
-        (deduplicatedNotes.length > shown.length ? ' (+more)' : ''))
-    }
+    const remark = latest ? latest.remarks : text(official.subay_source_remarks_raw)
+    if (sourceRemark(remark)) reasons.push('Remarks: ' + remark.slice(0, 145))
 
     // Prevailing revised contract expiry supersedes the original contract
     // expiry. Use ONLY fields from the official project record.

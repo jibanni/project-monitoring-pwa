@@ -1,5 +1,5 @@
 import { getContractExpirationInfo, getProjectSlippageVariance } from './projectVariance'
-import { getHighRiskSlippageEvidence } from './highRiskReasons'
+import { getLatestSubayMonthlyUpdate } from './subayMonthlyUpdate'
 
 type CoordinateValue = number | string | null | undefined
 
@@ -127,14 +127,12 @@ export function getGisMonitoringAlerts(project: GisReviewProject, now = Date.now
     detail: `Prevailing contract expiry: ${expiry.officialExpirationDate}`,
   })
 
-  const sourceValues = getHighRiskSlippageEvidence(project as Record<string, any>)
-  const worst = sourceValues.length
-    ? Math.min(...sourceValues.map(x => x.value))
-    : getProjectSlippageVariance(project)
-  if (Number.isFinite(worst) && worst <= -15) alerts.push({
+  const latest = getLatestSubayMonthlyUpdate(project)
+  const worst = latest ? latest.slippage : getProjectSlippageVariance(project)
+  if (worst !== null && Number.isFinite(worst) && worst <= -15) alerts.push({
     key: 'slippage',
     label: 'Negative slippage',
-    detail: `${worst.toFixed(2)} percentage points${sourceValues.length ? ' (SubayBAYAN CL values)' : ''}`,
+    detail: `${worst.toFixed(2)} percentage points${latest ? ' (latest SubayBAYAN report)' : ''}`,
   })
 
   const recorded = project.last_inspection_date

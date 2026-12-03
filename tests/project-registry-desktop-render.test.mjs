@@ -16,7 +16,8 @@ test('desktop registry renders a paginated list and table with permitted actions
     const rows = Array.from({ length: 1278 }, (_, i) => ({
       id: String(i), title: 'Test project ' + i, updatedAt: null, fundingYear: 2026,
       physical: i === 0 ? null : 49, funding: 'FY 2026 · TEST', code: 'TEST-' + i, location: 'Region X',
-      status: 'Ongoing', statusTone: 'ongoing', risk: 'None', riskTone: 'none',
+      status: 'Ongoing', statusTone: 'ongoing', risk: i === 2 ? 'High' : 'None', riskTone: i === 2 ? 'high' : 'none',
+      riskLabel: i === 1 ? 'Ahead' : null, riskDetail: i === 2 ? 'Latest SWA remark' : null,
       variance: i === 0 ? null : '+9%', varianceTone: 'ahead', canUpdate: i === 1,
     }))
     const noop = () => {}
@@ -31,6 +32,8 @@ test('desktop registry renders a paginated list and table with permitted actions
     assert.equal((list.match(/aria-label="Update Test project/g) || []).length, 1)
     assert.ok(list.includes('1–50 of 1,278 projects'))
     assert.ok(list.includes('Not recorded'))
+    assert.ok(list.includes('>Ahead<'))
+    assert.ok(list.includes('Latest SWA remark'))
     assert.ok(!list.includes('Add project'))
     assert.ok(!list.includes('>Import<'))
     const pageKey = JSON.stringify(['[]', 'default', 25])

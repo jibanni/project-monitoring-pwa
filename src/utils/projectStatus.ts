@@ -1,4 +1,5 @@
 import { getComputedRiskLevelWithDeadline } from './deadlineRisk'
+import { getLatestSubayMonthlyUpdate } from './subayMonthlyUpdate'
 
 export type PmsProjectStatus =
   | 'Under Procurement'
@@ -147,10 +148,15 @@ export function getPmsRiskLevel(project: Record<string, any>): PmsRiskLevel {
     return 'None'
   }
 
-  // A source-linked project explicitly uses the imported (or selected
-  // on-site snapshot) risk level, not a calculated field override.
-  if (textValue(project.subaybayan_project_code) || project.pms10_progress_source === 'onsite') {
+  // Actual monitoring remains independent from SubayBAYAN monthly history.
+  if (project.pms10_progress_source === 'onsite') {
     return normalizeRiskLevel(project.risk_level)
+  }
+  if (textValue(project.subaybayan_project_code)) {
+    // Existing imports retain their complete risk history. Resolve the current
+    // month here as well, so correcting an old tag does not require reimport.
+    const latest = getLatestSubayMonthlyUpdate(project)
+    return normalizeRiskLevel(latest ? latest.risk : project.risk_level)
   }
 
   return normalizeRiskLevel(getComputedRiskLevelWithDeadline(project))

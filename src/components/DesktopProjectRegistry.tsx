@@ -20,6 +20,8 @@ export type DesktopRegistryRow = RegistrySortable & {
   statusTone: string
   risk: string
   riskTone: string
+  riskLabel?: string | null
+  riskDetail?: string | null
   variance: string | null
   varianceTone: string
   canUpdate: boolean
@@ -72,7 +74,10 @@ function ProjectStatus({ row }: { row: DesktopRegistryRow }) {
   return (
     <div className="registry-status-stack">
       <span className={`registry-status-text tone-${row.statusTone}`}><i aria-hidden="true"/>{row.status}</span>
-      {row.riskTone !== 'none' && <span className={`registry-risk-text tone-${row.riskTone}`}>{row.risk} risk</span>}
+      {row.riskTone !== 'none'
+        ? <span className={`registry-risk-text tone-${row.riskTone}`}>{row.risk} risk</span>
+        : row.riskLabel && <span className={`registry-risk-text ${row.riskLabel === 'Risk not recorded' ? '' : 'tone-current-good'}`} title="Latest SubayBAYAN reporting entry">{row.riskLabel}</span>}
+      {row.riskDetail && <span className="registry-risk-detail" title={row.riskDetail}>{row.riskDetail}</span>}
     </div>
   )
 }

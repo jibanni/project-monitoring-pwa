@@ -4,7 +4,8 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { getPmsProjectStatus, getPmsRiskLevel } from '../utils/projectStatus'
-import { getPmsHighRiskCauses, getHighRiskSlippageEvidence, HIGH_RISK_CAUSE_META, type HighRiskCauseKey } from '../utils/highRiskReasons'
+import { getLatestSubayMonthlyUpdate } from '../utils/subayMonthlyUpdate'
+import { getPmsHighRiskCauses, HIGH_RISK_CAUSE_META, type HighRiskCauseKey } from '../utils/highRiskReasons'
 import { getContractExpirationInfo, getProjectSlippageVariance } from '../utils/projectVariance'
 import ExecutivePortfolioExplorer, { type ExplorerProject, type ExplorerArea } from './ExecutivePortfolioExplorer'
 import { isProjectEligibleForAggregatePerformance } from '../utils/projectMetricEligibility'
@@ -1011,15 +1012,13 @@ export default function ExecutiveDashboard({
       }
 
       if (active) {
-        const rawSlippage = dataSource === 'official' ? getHighRiskSlippageEvidence(project) : []
-        const value = rawSlippage.length
-          ? Math.min(...rawSlippage.map((entry) => entry.value))
-          : getProjectSlippageVariance(project)
-        if (Number.isFinite(value) && value <= -15) {
+        const latest = dataSource === 'official' ? getLatestSubayMonthlyUpdate(project) : null
+        const value = latest ? latest.slippage : getProjectSlippageVariance(project)
+        if (value !== null && Number.isFinite(value) && value <= -15) {
           alerts.push({
             key: 'slippage',
             label: 'Negative slippage',
-            evidence: `${value.toFixed(2)} percentage points${rawSlippage.length ? ' · SubayBAYAN source components' : ''}`,
+            evidence: `${value.toFixed(2)} percentage points${latest ? ' · Latest SubayBAYAN report' : ''}`,
           })
         }
       }
