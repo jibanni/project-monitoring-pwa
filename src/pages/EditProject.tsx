@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { refreshSharedProjects } from '../lib/projectDataCache'
+import { analyzeCoordinates } from '../utils/projectCoordinates'
 import { clearFormDraft, createFormDraftKey, loadFormDraft, saveFormDraft } from '../lib/formDraftStorage'
 import { useAuth } from '../context/AuthContext'
 import { useSmartBack } from '../hooks/useSmartBack'
@@ -20,12 +22,7 @@ import { toProjectTitleCase } from '../utils/projectTitleCase'
 import '../styles/editProject.css'
 import '../styles/pageHero.css'
 
-const MINDANAO_BOUNDS = {
-  minLat: 4,
-  maxLat: 10.8,
-  minLng: 119,
-  maxLng: 127.8,
-}
+
 
 type ProjectForm = {
   project_name: string
@@ -60,14 +57,6 @@ type ProjectForm = {
   target_physical_source: string
   risk_level: string
   last_inspection_date: string
-}
-
-type CoordinateStatus = {
-  state: 'blank' | 'valid' | 'invalid' | 'reversed'
-  message: string
-  latitude: number | null
-  longitude: number | null
-  canSwap: boolean
 }
 
 const emptyForm: ProjectForm = {
@@ -200,91 +189,6 @@ function clampProgress(value: string) {
   return Math.min(100, Math.max(0, numericValue))
 }
 
-function isWithinMindanao(latitude: number, longitude: number) {
-  return (
-    latitude >= MINDANAO_BOUNDS.minLat &&
-    latitude <= MINDANAO_BOUNDS.maxLat &&
-    longitude >= MINDANAO_BOUNDS.minLng &&
-    longitude <= MINDANAO_BOUNDS.maxLng
-  )
-}
-
-function analyzeCoordinates(latitudeValue: string, longitudeValue: string): CoordinateStatus {
-  const latitudeText = latitudeValue.trim()
-  const longitudeText = longitudeValue.trim()
-
-  if (!latitudeText && !longitudeText) {
-    return {
-      state: 'blank',
-      message: 'GPS is optional. Leave both fields blank if no coordinate is available.',
-      latitude: null,
-      longitude: null,
-      canSwap: false,
-    }
-  }
-
-  if (!latitudeText || !longitudeText) {
-    return {
-      state: 'invalid',
-      message: 'Both latitude and longitude are required when adding GPS coordinates.',
-      latitude: null,
-      longitude: null,
-      canSwap: false,
-    }
-  }
-
-  const latitude = Number(latitudeText)
-  const longitude = Number(longitudeText)
-
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-    return {
-      state: 'invalid',
-      message: 'Latitude and longitude must be valid numbers.',
-      latitude: null,
-      longitude: null,
-      canSwap: false,
-    }
-  }
-
-  if (latitude === 0 && longitude === 0) {
-    return {
-      state: 'invalid',
-      message: 'Coordinates 0, 0 are invalid.',
-      latitude: null,
-      longitude: null,
-      canSwap: false,
-    }
-  }
-
-  if (isWithinMindanao(latitude, longitude)) {
-    return {
-      state: 'valid',
-      message: 'GPS coordinate is valid and within Mindanao.',
-      latitude,
-      longitude,
-      canSwap: false,
-    }
-  }
-
-  if (isWithinMindanao(longitude, latitude)) {
-    return {
-      state: 'reversed',
-      message: 'The coordinates appear reversed. Use Swap Coordinates before saving.',
-      latitude: null,
-      longitude: null,
-      canSwap: true,
-    }
-  }
-
-  return {
-    state: 'invalid',
-    message: 'GPS coordinate is outside the allowed Mindanao range.',
-    latitude: null,
-    longitude: null,
-    canSwap: false,
-  }
-}
-
 function formatPhp(value: string) {
   const amount = Number(value)
 
@@ -374,6 +278,7 @@ export default function EditProject() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [pageError, setPageError] = useState('')
+  const [linkedProject, setLinkedProject] = useState(false)
   const [successMessage, setSuccessMessage] = useState('')
   const [portalReady, setPortalReady] = useState(false)
 
@@ -623,6 +528,7 @@ export default function EditProject() {
       return
     }
 
+    setLinkedProject(Boolean(String(data.subaybayan_project_code || '').trim()))
     const serverForm: ProjectForm = {
       project_name: data.project_name || '',
       description: data.description || '',
@@ -852,11 +758,10 @@ export default function EditProject() {
     setPageError('')
     setSuccessMessage('')
 
-    // Imported SubayBAYAN projects are source-controlled. A manual edit would
-    // silently reintroduce disagreement with the official masterlist.
+    // Keep source-controlled project editing restricted to approved administrators.
     const { data: sourceCheck, error: sourceCheckError } = await supabase
       .from('projects')
-      .select('subaybayan_project_code')
+      .select('subaybayan_project_code, latitude, longitude')
       .eq('id', id)
       .single()
 
@@ -866,11 +771,16 @@ export default function EditProject() {
       return
     }
 
-    if (String(sourceCheck?.subaybayan_project_code || '').trim()) {
+    if (String(sourceCheck?.subaybayan_project_code || '').trim() && !auth.isAdmin) {
       setPageError('This project is linked to SubayBAYAN. Official fields are read-only; reimport the latest official extract to update them. On-site observations should be submitted through Project Updates.')
       setSaving(false)
       return
     }
+
+    const latitude = coordinateStatus.state === 'valid' ? coordinateStatus.latitude : null
+    const longitude = coordinateStatus.state === 'valid' ? coordinateStatus.longitude : null
+    const coordinatesChanged = numberInputValue(sourceCheck?.latitude) !== numberInputValue(latitude)
+      || numberInputValue(sourceCheck?.longitude) !== numberInputValue(longitude)
 
     const updatePayload = {
       project_name: toProjectTitleCase(cleanText(form.project_name) || 'Untitled Project'),
@@ -901,8 +811,9 @@ export default function EditProject() {
       barangay: cleanText(form.barangay),
       municipality: cleanText(form.municipality),
       province: cleanText(form.province),
-      latitude: coordinateStatus.state === 'valid' ? coordinateStatus.latitude : null,
-      longitude: coordinateStatus.state === 'valid' ? coordinateStatus.longitude : null,
+      latitude,
+      longitude,
+      ...(auth.isAdmin && coordinatesChanged ? { registry_gps_override: latitude !== null && longitude !== null } : {}),
       physical_accomplishment: clampProgress(form.physical_accomplishment),
       financial_accomplishment: clampProgress(form.financial_accomplishment),
       not_yet_started_reason: requiresProjectChangeReason ? cleanText(form.not_yet_started_reason) : null,
@@ -916,17 +827,20 @@ export default function EditProject() {
       updated_at: new Date().toISOString(),
     }
 
-    const { error } = await supabase
+    const { data: saved, error } = await supabase
       .from('projects')
       .update(updatePayload)
       .eq('id', id)
+      .select('id')
+      .maybeSingle()
 
-    if (error) {
-      setPageError(error.message || 'Unable to update project.')
+    if (error || !saved) {
+      setPageError(error?.message || 'The project was not updated. Check your access and Admin Security.')
       setSaving(false)
       return
     }
 
+    void refreshSharedProjects({ force: true })
     clearFormDraft(editDraftKey)
     baselineFormFingerprintRef.current = JSON.stringify(form)
     formReadyRef.current = false
@@ -1003,6 +917,9 @@ export default function EditProject() {
 
       </section>
 
+      {linkedProject && auth.isAdmin && <div className="edit-project-alert" style={{ background: '#fff6e6', color: '#925808', border: '1px solid #f2d49e' }}>
+        Administrator override: edits change PMS10 only. A later SubayBAYAN import may replace official fields.
+      </div>}
       <section className="edit-project-summary-grid">
         <div className="edit-project-summary-card">
           <span>Project Status</span>

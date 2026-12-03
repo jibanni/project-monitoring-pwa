@@ -25,6 +25,7 @@ export type GisDesktopRow = {
   longitude: number | null
   locationSource: string
   canUpdate: boolean
+  canEditCoordinates?: boolean
   gps: GisGpsReview
   alerts: GisAlert[]
 }
@@ -104,6 +105,9 @@ export function GisDesktopSidebar({
   rows,
   selectedId,
   onSelect,
+  canClearSelection,
+  onClearSelection,
+  onEditCoordinates,
   gpsOnly,
   routeOpen,
   routeStops,
@@ -117,6 +121,9 @@ export function GisDesktopSidebar({
   rows: GisDesktopRow[]
   selectedId: string
   onSelect: (id: string) => void
+  canClearSelection?: boolean
+  onClearSelection: () => void
+  onEditCoordinates: (id: string) => void
   gpsOnly: boolean
   routeOpen: boolean
   routeStops: InspectionRouteStop[]
@@ -189,11 +196,12 @@ export function GisDesktopSidebar({
         >{item.label}<span>{item.key === 'projects' ? rows.filter(x=>x.latitude !== null && x.longitude !== null).length : item.key === 'gps' ? review.length : alerts.length}</span></button>)}
     </nav>
     <div className="pm-gis-side-guide">
-      {tab === 'gps'
-        ? 'Review registry and field inspection GPS separately. This page does not change saved coordinates.'
+      <span>{tab === 'gps'
+        ? 'Review registry and field inspection GPS separately.'
         : tab === 'alerts'
           ? 'Monitoring concerns are evidence-based and do not change project risk levels.'
-          : 'Select a project to locate it on the map.'}
+          : selectedId ? 'Project selected' : 'No project selected. Select a project to locate it.'}</span>
+      {canClearSelection && <button className="pm-gis-clear-selection" type="button" onClick={onClearSelection}>Clear selection ×</button>}
     </div>
     {tab === 'gps' && <GisValidationManagementSummary
       rows={rows}
@@ -258,6 +266,7 @@ export function GisDesktopSidebar({
           >{routeStops.some(stop => stop.id === row.id) ? '− Remove stop' : '+ Route'}</button>}
           {row.latitude !== null && row.longitude !== null && <button type="button" onClick={() => onSelect(row.id)}>Locate on map</button>}
           <Link to={`/projects/${encodeURIComponent(row.id)}`}>View details</Link>
+          {row.canEditCoordinates && <button type="button" className="pm-gis-edit-coordinate-action" onClick={() => onEditCoordinates(row.id)}>Edit coordinates</button>}
           {tab === 'gps' && row.canUpdate && <Link to={`/projects/${encodeURIComponent(row.id)}/updates`}>Field update</Link>}
         </div>
       </div>)}

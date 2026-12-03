@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { refreshSharedProjects } from '../lib/projectDataCache'
 import { useAuth } from '../context/AuthContext'
 import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import { AIDE_MEMOIRE_FILE_LIMIT, aideMemoireDocumentToBlob, getRecentLocalAideMemoireDocuments, getWorkingProjectUpdateDraftId, offlineDb, pruneSyncedAideMemoireCache, saveAideMemoireDocument, type OfflineAideMemoire, type OfflineAideMemoireDocument } from '../lib/offlineDb'
@@ -9,7 +10,7 @@ import { createFormDraftKey, loadFormDraftEntry } from '../lib/formDraftStorage'
 import { getOfficialProjectCost, getProjectDisplayStatus, getTargetPhysicalInfo } from '../utils/projectVariance'
 import { getPmsRiskLevel } from '../utils/projectStatus'
 import { canEditProjectRecord, canUpdateProject, canViewProject } from '../utils/aorAccess'
-import { deleteProjectPhotos, getProjectPhotoPage } from '../services/photoService'
+import { getProjectPhotoStoragePaths, removeDeletedProjectPhotoFiles, getProjectPhotoPage } from '../services/photoService'
 import { getProjectFundingProgram } from '../utils/program'
 import {
   generateProjectBrieferPdf,
@@ -347,6 +348,7 @@ export default function ProjectDetails() {
   const [cloudAideDocuments, setCloudAideDocuments] = useState<CloudAideMemoireDocument[] | null>(null)
   const [aideGenerationRequest, setAideGenerationRequest] = useState<{ updateRef: string; source: 'online' | 'offline'; inspectionDate?: string } | null>(null)
   const [generatingProjectBriefer, setGeneratingProjectBriefer] = useState(false)
+  const [deletingProject, setDeletingProject] = useState(false)
 
   useEffect(() => {
     setPortalReady(true)
@@ -944,7 +946,7 @@ export default function ProjectDetails() {
   }
 
   async function handleDelete() {
-    if (!id) return
+    if (!id || deletingProject) return
 
     if (!isAdmin) {
       alert('You are not allowed to delete projects.')
@@ -956,40 +958,49 @@ export default function ProjectDetails() {
       return
     }
 
+    const linked = Boolean(String(project?.subaybayan_project_code || '').trim())
     const confirmed = window.confirm(
-      'Are you sure you want to delete this project? This will also delete its photos and update records.',
+      'Permanently delete this project from PMS10? Its updates, photo records, follow-ups and registered documents will also be removed. External documents and SubayBAYAN source archives will remain.'
+      + (linked ? '\n\nSubayBAYAN itself is not changed. A future import may recreate this project.' : ''),
     )
-
     if (!confirmed) return
+    setDeletingProject(true)
 
     try {
-      await deleteProjectPhotos(id)
+      const { data: verified, error: verifyError } = await supabase.rpc('pms10_admin_security_status')
+      if (verifyError || !verified) throw new Error(verifyError?.message || 'Verify your authenticator in Admin Security before deleting projects.')
 
-      const updatesDeleteResult = await supabase
-        .from('project_updates')
-        .delete()
-        .eq('project_id', id)
-
-      if (updatesDeleteResult.error) {
-        throw updatesDeleteResult.error
-      }
-
-      const projectDeleteResult = await supabase
+      const photoPaths = await getProjectPhotoStoragePaths(id)
+      // Delete the parent in one transaction; related database rows cascade.
+      const { data: deleted, error } = await supabase
         .from('projects')
         .delete()
         .eq('id', id)
+        .select('id')
+        .maybeSingle()
+      if (error || !deleted) throw new Error(error?.message || 'The project was not deleted. Check your access and Admin Security.')
 
-      if (projectDeleteResult.error) {
-        throw projectDeleteResult.error
+      let cleanupWarning = ''
+      try {
+        await removeDeletedProjectPhotoFiles(photoPaths)
+      } catch (error) {
+        console.warn('Project deleted; photo storage cleanup failed.', error)
+        cleanupWarning = ' Some uploaded photo files could not be cleaned up.'
+      }
+      try {
+        await offlineDb.projects.delete(id)
+        await refreshSharedProjects({ force: true })
+      } catch (error) {
+        console.warn('Project deleted; local cache refresh failed.', error)
       }
 
-      await offlineDb.projects.delete(id)
-
-      alert('Project deleted successfully.')
+      alert('Project deleted successfully.' + cleanupWarning)
       navigate('/projects')
     } catch (error: any) {
       console.error(error)
       alert(error?.message || 'Unable to delete project. Please try again.')
+    } finally {
+      setDeletingProject(false)
     }
   }
 
@@ -1890,7 +1901,8 @@ export default function ProjectDetails() {
           },
           {
             id: 'delete',
-            label: 'Delete Project',
+            label: deletingProject ? 'Deleting Project…' : 'Delete Project',
+            disabled: deletingProject,
             icon: <IconDelete />,
             tone: 'danger',
             hidden: !isAdmin || dataSource !== 'online',

@@ -19,6 +19,8 @@ import { useSharedProjects } from '../lib/projectDataCache'
 import { useAuth } from '../context/AuthContext'
 import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import ActionMenu from '../components/ActionMenu'
+import GisCoordinateEditor from '../components/GisCoordinateEditor'
+import { chooseMapCoordinate } from '../utils/projectCoordinates'
 import MultiSelectFilter from '../components/MultiSelectFilter'
 import SingleSelectFilter from '../components/SingleSelectFilter'
 import { matchesMultiFilter, normalizeMultiFilterValue } from '../utils/multiFilter'
@@ -83,7 +85,6 @@ type MapPageMemory = {
   statusFilter: string
   riskFilter: string
   gpsFilter?: GisDeskGpsFilter
-  selectedPopupProjectId: string
 }
 
 const REGION_10_BOUNDS: [[number, number], [number, number]] = [
@@ -109,6 +110,7 @@ type ProjectRecord = {
   province: string | null
   latitude: number | string | null
   longitude: number | string | null
+  registry_gps_override?: boolean
   subaybayan_project_code?: string | null
   physical_accomplishment: number | string | null
   financial_accomplishment: number | string | null
@@ -244,7 +246,7 @@ function buildMapProject(
       latitude: projectLatitude as number,
       longitude: projectLongitude as number,
       source: 'project',
-      label: 'Project GPS',
+      label: project.registry_gps_override ? 'Corrected Registry GPS' : 'Project GPS',
       date: project.updated_at,
       timestamp: toTimestamp(project.updated_at),
       latestUpdateGps: null,
@@ -263,12 +265,9 @@ function buildMapProject(
     })
   }
 
-  // A fresh official import does not make earlier inspection GPS less valid.
-  // Linked records keep official GPS untouched and the map reads field GPS
-  // directly from the inspection whenever it exists.
-  const latestCoordinate = (String(project.subaybayan_project_code ?? '').trim()
-    ? candidates.find((candidate) => candidate.source === 'update')
-    : undefined) ?? candidates.sort((a, b) => b.timestamp - a.timestamp)[0]
+  const latestCoordinate = chooseMapCoordinate(
+    candidates, !!project.registry_gps_override, Boolean(String(project.subaybayan_project_code ?? '').trim()),
+  )
 
   if (latestCoordinate) {
     return {
@@ -635,18 +634,27 @@ function FocusSelectedDesktopGisProject({
     if (!token || !project || project.displayLatitude === null || project.displayLongitude === null) return
     const center: L.LatLngExpression = [project.displayLatitude, project.displayLongitude]
     map.flyTo(center, Math.max(map.getZoom(), 14), { animate: true, duration: .7 })
+    let cancelled = false
     const timer = window.setTimeout(() => {
       const marker = markerRefs.current.get(project.id)
       if (!marker) return
       try {
         const group = clusterRef.current
         if (group && typeof group.zoomToShowLayer === 'function') {
-          group.zoomToShowLayer(marker, () => marker.openPopup())
+          group.zoomToShowLayer(marker, () => { if (!cancelled) marker.openPopup() })
         } else marker.openPopup()
       } catch { /* Marker may be refreshing as filters change. */ }
     }, 750)
-    return () => window.clearTimeout(timer)
+    return () => { cancelled = true; window.clearTimeout(timer) }
   }, [map, project?.id, project?.displayLatitude, project?.displayLongitude, token])
+  return null
+}
+
+function CloseDeselectedPopup({ selectedId }: { selectedId: string }) {
+  const map = useMap()
+  useEffect(() => {
+    if (!selectedId) map.closePopup()
+  }, [map, selectedId])
   return null
 }
 
@@ -813,7 +821,6 @@ export default function ProjectMap() {
     programFilter: 'All',
     statusFilter: 'All',
     riskFilter: 'All',
-    selectedPopupProjectId: '',
   })
   const rememberedViewportRef = useRef(
     readPageView<MapViewportMemory | null>('map:viewport', null),
@@ -848,9 +855,10 @@ export default function ProjectMap() {
   }, [routeStopIds, isDesktopViewport])
   const desktopMarkerRefs = useRef<Map<string, L.Marker>>(new Map())
   const desktopClusterRef = useRef<any>(null)
-  const [selectedPopupProjectId, setSelectedPopupProjectId] = useState(
-    rememberedView.selectedPopupProjectId || '',
-  )
+  // Persist filters and viewport, never a transient marker selection.
+  const [selectedPopupProjectId, setSelectedPopupProjectId] = useState('')
+  const [coordinateEditorProject, setCoordinateEditorProject] = useState<MapProject | null>(null)
+  const [coordinateNotice, setCoordinateNotice] = useState('')
 
   const [searchTerm, setSearchTerm] = useState(rememberedView.searchTerm || '')
   const [provinceFilter, setProvinceFilter] = useState(rememberedView.provinceFilter || 'All')
@@ -877,7 +885,6 @@ export default function ProjectMap() {
       statusFilter,
       riskFilter,
       gpsFilter,
-      selectedPopupProjectId,
     })
   }, [
     showFilters,
@@ -891,12 +898,46 @@ export default function ProjectMap() {
     statusFilter,
     riskFilter,
     gpsFilter,
-    selectedPopupProjectId,
   ])
 
   const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search])
   const selectedProjectId = searchParams.get('projectId') || ''
   const selectedProjectMode = selectedProjectId.trim().length > 0
+
+  useEffect(() => {
+    // An explicit project link scopes the view, but normal entry is unselected.
+    setSelectedPopupProjectId('')
+    setMapFocusToken(0)
+  }, [selectedProjectId])
+
+  function clearSelection() {
+    setSelectedPopupProjectId('')
+    setMapFocusToken(0)
+    if (selectedProjectMode) navigate('/map', { replace: true })
+  }
+
+  function openCoordinateEditor(project: MapProject) {
+    if (!auth.isAdmin) return
+    setCoordinateNotice('')
+    setCoordinateEditorProject(project)
+  }
+
+  async function saveRegistryCoordinates(latitude: number | null, longitude: number | null, preferRegistry: boolean) {
+    if (!auth.isAdmin || !coordinateEditorProject) throw new Error('Only approved administrators can edit registry GPS.')
+    if (!navigator.onLine) throw new Error('Reconnect to the internet to save coordinates.')
+    const { data: saved, error } = await supabase.from('projects')
+      .update({ latitude, longitude, registry_gps_override: preferRegistry, updated_at: new Date().toISOString() })
+      .eq('id', coordinateEditorProject.id)
+      .select('id, latitude, longitude, registry_gps_override')
+      .maybeSingle()
+    if (error || !saved) throw new Error(error?.message || 'Coordinates were not saved. Check your access and Admin Security.')
+    if (toNumber(saved.latitude) !== latitude || toNumber(saved.longitude) !== longitude || saved.registry_gps_override !== preferRegistry) {
+      throw new Error('The database did not accept the coordinate correction.')
+    }
+    await refreshProjects()
+    setCoordinateNotice('Registry coordinates saved.')
+    clearSelection()
+  }
 
   useEffect(() => {
     setPortalReady(true)
@@ -1254,6 +1295,7 @@ export default function ProjectMap() {
       longitude: project.displayLongitude,
       locationSource: project.coordinateLabel,
       canUpdate: canUpdateProjectByAor(project, auth),
+      canEditCoordinates: auth.isAdmin,
       gps,
       alerts: getGisMonitoringAlerts(project),
     }
@@ -1321,6 +1363,7 @@ export default function ProjectMap() {
               <div><dt>Map GPS</dt><dd>{project.coordinateLabel}</dd></div>
             </dl>
             <Link to={`/projects/${encodeURIComponent(project.id)}`}>View Details</Link>
+            {auth.isAdmin && <button type="button" className="pm-gis-popup-edit" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button>}
           </div>
         </Popup>
       </Marker>
@@ -1329,6 +1372,11 @@ export default function ProjectMap() {
 
   const mapFabs = (
     <div className="pm-map-floating-actions" aria-label="GIS map actions">
+      {(selectedPopupProjectId || selectedProjectMode) && (
+        <button type="button" className="pm-map-fab pm-map-fab-clear" aria-label="Clear project selection" title="Clear selection" onClick={clearSelection}>
+          <span aria-hidden="true">×</span>
+        </button>
+      )}
       {selectedProjectMode && (
         <button
           type="button"
@@ -1400,6 +1448,14 @@ export default function ProjectMap() {
           onSelect: () => navigate(`/projects/${selectedProjectId}`),
         },
         {
+          id: 'clear-selection',
+          label: 'Clear Selection',
+          icon: <span aria-hidden="true">×</span>,
+          tone: 'neutral',
+          hidden: !selectedPopupProjectId && !selectedProjectMode,
+          onSelect: clearSelection,
+        },
+        {
           id: 'fullscreen',
           label: isMapFullscreen ? 'Exit Fullscreen' : 'Fullscreen',
           icon: isMapFullscreen ? <ExitFullscreenIcon /> : <FullscreenIcon />,
@@ -1441,7 +1497,7 @@ export default function ProjectMap() {
         <p>{selectedProject ? getProjectLocation(selectedProject) : 'The selected project may have been deleted, is not available, or is outside your assigned AOR.'}</p>
       </div>
 
-      <button type="button" onClick={() => navigate('/map')}>
+      <button type="button" onClick={clearSelection}>
         Show All GIS Records
       </button>
     </section>
@@ -1724,6 +1780,7 @@ export default function ProjectMap() {
                   />
 
                   <PersistMapViewport remembered={rememberedViewport} />
+                  <CloseDeselectedPopup selectedId={selectedPopupProjectId} />
 
                   <FitMapToMarkers
                     projects={displayedProjects}
@@ -1817,17 +1874,6 @@ export default function ProjectMap() {
                     return (
                       <CircleMarker
                         key={project.id}
-                        ref={(marker) => {
-                          if (!marker || selectedPopupProjectId !== project.id) return
-
-                          window.setTimeout(() => {
-                            try {
-                              marker.openPopup()
-                            } catch {
-                              // The map may still be resizing during route restoration.
-                            }
-                          }, 760)
-                        }}
                         center={[
                           project.displayLatitude as number,
                           project.displayLongitude as number,
@@ -1916,6 +1962,7 @@ export default function ProjectMap() {
                             </dl>
 
                             <Link to={`/projects/${project.id}`}>View Details</Link>
+                            {auth.isAdmin && <button type="button" className="pm-gis-popup-edit" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button>}
                           </div>
                         </Popup>
                       </CircleMarker>
@@ -1985,6 +2032,12 @@ export default function ProjectMap() {
             {isDesktopViewport && <GisDesktopSidebar
               rows={desktopRows}
               selectedId={selectedPopupProjectId}
+              canClearSelection={Boolean(selectedPopupProjectId || selectedProjectMode)}
+              onClearSelection={clearSelection}
+              onEditCoordinates={id => {
+                const project = projects.find(row => row.id === id)
+                if (project) openCoordinateEditor(project)
+              }}
               gpsOnly={gpsFilter !== 'all'}
               routeOpen={routePlannerOpen}
               routeStops={routeStops}
@@ -2054,8 +2107,7 @@ export default function ProjectMap() {
 
                         <div className="pm-map-project-actions">
                           <Link to={`/projects/${project.id}`}>View</Link>
-
-                          {canUpdateProjectByAor(project, auth) && (
+                          {auth.isAdmin ? <button type="button" className="pm-gis-inline-edit" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button> : canUpdateProjectByAor(project, auth) && (
                             <Link to={`/projects/${project.id}/updates`}>Update GPS</Link>
                           )}
                         </div>
@@ -2090,7 +2142,10 @@ export default function ProjectMap() {
                         <p>{project.coordinateIssue || 'GPS needs review.'}</p>
                       </div>
 
-                      <Link to={`/projects/${project.id}`}>Open</Link>
+                      <div className="pm-gis-review-actions">
+                        <Link to={`/projects/${project.id}`}>Open</Link>
+                        {auth.isAdmin && <button type="button" className="pm-gis-inline-edit" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button>}
+                      </div>
                     </article>
                   ))
                 )}
@@ -2100,6 +2155,15 @@ export default function ProjectMap() {
         </section>
       </main>
 
+      {coordinateEditorProject && auth.isAdmin && <GisCoordinateEditor
+        key={coordinateEditorProject.id}
+        project={coordinateEditorProject}
+        onClose={() => setCoordinateEditorProject(null)}
+        onSave={saveRegistryCoordinates}
+      />}
+      {coordinateNotice && <div className="pm-gis-coordinate-toast" role="status">{coordinateNotice}
+        <button type="button" onClick={() => setCoordinateNotice('')} aria-label="Dismiss message">×</button>
+      </div>}
       {mobileMapActionMenu}
 
       {portalReady && isDesktopViewport && isMapFullscreen

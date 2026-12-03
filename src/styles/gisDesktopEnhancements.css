@@ -1165,3 +1165,47 @@
     gap: 6px 12px;
   }
 }
+
+/* Admin registry GPS and transient selection controls. */
+.pm-gis-side-guide { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.pm-gis-clear-selection {
+  flex:none; border:1px solid #d5e0ee; border-radius:5px; color:#174b7b;
+  background:#fff; padding:4px 7px; font:inherit; cursor:pointer;
+}
+.pm-gis-clear-selection:hover { background:#edf4fb; }
+.pm-gis-side-row-actions .pm-gis-edit-coordinate-action { color:#b74c08; }
+.pm-map-fab-clear {background:#fff!important;color:#174b7b!important;font-size:27px;line-height:1;}
+.pm-gis-popup-edit,.pm-gis-inline-edit {
+  color:#a84a0b; background:#fff7eb;border:1px solid #f1d5b4;border-radius:7px;
+  cursor:pointer;padding:7px 10px;font:inherit;font-size:12px;
+}
+.pm-gis-popup-edit {width:100%;margin-top:6px;}
+.pm-gis-coordinate-dialog {
+  width:min(480px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); padding:0;
+  border:1px solid #cfdae7;border-radius:16px;background:#fff;color:#17324d;
+  box-shadow:0 20px 60px #092b4b40; overflow:auto;
+}
+.pm-gis-coordinate-dialog::backdrop { background:#0b234b85; }
+.pm-gis-coordinate-dialog form {display:grid;gap:12px;padding:22px;margin:0}
+.pm-gis-coordinate-dialog header,.pm-gis-coordinate-dialog footer {display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pm-gis-coordinate-dialog header span{font-size:10px;color:#bc6a10;letter-spacing:1.2px;font-weight:650}
+.pm-gis-coordinate-dialog h2{font-size:21px;color:#133a62;margin:3px 0 0}
+.pm-gis-coordinate-dialog p{font-size:13px;line-height:1.45;margin:0}
+.pm-gis-coordinate-dialog .pm-gis-coordinate-project{font-weight:600;color:#143c65}
+.pm-gis-coordinate-dialog button{border:1px solid #cbd9e9;background:#fff;color:#16467a;padding:8px 13px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px}
+.pm-gis-coordinate-dialog header button{font-size:21px;line-height:1;border:0;padding:5px 9px}
+.pm-gis-coordinate-dialog button:disabled{opacity:.55;cursor:not-allowed}
+.pm-gis-coordinate-dialog footer{justify-content:flex-end;border-top:1px solid #e5ebf3;padding-top:12px;margin-top:3px}
+.pm-gis-coordinate-dialog footer button[type=submit]{background:#154879;color:#fff;border-color:#154879}
+.pm-gis-coordinate-inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pm-gis-coordinate-inputs label{display:grid;gap:6px;font-size:12px;color:#32536e}
+.pm-gis-coordinate-inputs input{width:100%;min-width:0;padding:11px;border:1px solid #c6d6e6;border-radius:8px;background:#f8fafc;color:#102e4e;font:inherit;font-size:15px}
+.pm-gis-coordinate-valid{color:#23704b}
+.pm-gis-coordinate-invalid{color:#aa2431}
+.pm-gis-coordinate-preference{display:flex;align-items:flex-start;gap:9px;border-radius:8px;background:#eef4fa;padding:10px;font-size:13px}
+.pm-gis-coordinate-preference input{accent-color:#174b7b;flex:none;margin-top:3px}
+.pm-gis-coordinate-preference small{display:block;font-size:11px;color:#506e87;margin-top:4px}
+.pm-gis-coordinate-note{color:#98600d;background:#fff6e6;padding:9px;border-radius:7px}
+.pm-gis-coordinate-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:12000;background:#e7f9ef;color:#16663d;box-shadow:0 5px 20px #102e4e30;border:1px solid #b6e8c8;border-radius:10px;padding:10px 15px;display:flex;align-items:center;gap:16px}
+.pm-gis-coordinate-toast button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:20px}
+.pm-gis-review-actions{display:grid;gap:6px}

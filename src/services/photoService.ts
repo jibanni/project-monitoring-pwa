@@ -39,46 +39,6 @@ function getStoragePathFromPublicUrl(photoUrl: string) {
   }
 }
 
-async function deletePhotoRowsAndFiles(photos: ProjectPhotoRow[]) {
-  const storagePaths = Array.from(
-    new Set(
-      photos
-        .map((photo) => getStoragePathFromPublicUrl(photo.photo_url || ''))
-        .filter(Boolean),
-    ),
-  )
-
-  if (storagePaths.length > 0) {
-    const storageDeleteResult = await supabase.storage
-      .from(PHOTO_BUCKET)
-      .remove(storagePaths)
-
-    if (storageDeleteResult.error) {
-      throw storageDeleteResult.error
-    }
-  }
-
-  const photoIds = photos
-    .map((photo) => photo.id)
-    .filter((id) => id !== null && id !== undefined && String(id).trim() !== '')
-
-  if (photoIds.length > 0) {
-    const photoRowsDeleteResult = await supabase
-      .from('project_photos')
-      .delete()
-      .in('id', photoIds as any[])
-
-    if (photoRowsDeleteResult.error) {
-      throw photoRowsDeleteResult.error
-    }
-  }
-
-  return {
-    deletedPhotoRows: photoIds.length,
-    deletedStorageFiles: storagePaths.length,
-  }
-}
-
 export async function uploadProjectPhoto(
   file: File,
   projectId: string,
@@ -163,17 +123,31 @@ export async function getProjectPhotos(projectId: string) {
   return result.data
 }
 
-export async function deleteProjectPhotos(projectId: string) {
-  const photosResult = await supabase
-    .from('project_photos')
-    .select('id, photo_url, uploaded_at')
-    .eq('project_id', projectId)
-
-  if (photosResult.error) {
-    throw photosResult.error
+// Capture the owned photo paths before deleting a project. Delete storage only
+// after the database transaction succeeds; external files stay untouched.
+export async function getProjectPhotoStoragePaths(projectId: string) {
+  const paths = new Set<string>()
+  const pageSize = 500
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('project_photos')
+      .select('id, photo_url')
+      .eq('project_id', projectId)
+      .order('id')
+      .range(offset, offset + pageSize - 1)
+    if (error) throw error
+    for (const photo of data || []) {
+      const path = getStoragePathFromPublicUrl(photo.photo_url || '')
+      if (path.startsWith(projectId + '/')) paths.add(path)
+    }
+    if (!data || data.length < pageSize) break
   }
+  return [...paths]
+}
 
-  const photos = (photosResult.data || []) as ProjectPhotoRow[]
-
-  return deletePhotoRowsAndFiles(photos)
+export async function removeDeletedProjectPhotoFiles(paths: string[]) {
+  for (let offset = 0; offset < paths.length; offset += 100) {
+    const { error } = await supabase.storage.from(PHOTO_BUCKET).remove(paths.slice(offset, offset + 100))
+    if (error) throw error
+  }
 }
