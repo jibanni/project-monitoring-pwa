@@ -89,11 +89,14 @@
   #root .registry-tool-button svg, #root .registry-view-switch svg { width: 17px; height: 17px; flex-shrink: 0; }
   #root .registry-tool-button:hover, #root .registry-view-switch button:hover, #root .registry-page-arrow:hover:not(:disabled) { background: #f0f5fa; color: #174d83; }
   #root .registry-tool-button:disabled, #root .registry-page-arrow:disabled { opacity: .45; cursor: default; }
-  #root .registry-filter-toggle.is-active { background: #e8f1fa; border-color: #8fb3d6; color: #174d83; }
-  #root .registry-filter-chevron { display: inline-flex; color: #66839e; margin-left: 1px; transition: transform .16s ease; }
+  #root .registry-tool-button.registry-filter-toggle { background: #c45310; border-color: #c45310; color: #fff; }
+  #root .registry-tool-button.registry-filter-toggle:hover { background: #b84b0d; border-color: #b84b0d; color: #fff; }
+  #root .registry-tool-button.registry-filter-toggle.is-active { background: #a9440c; border-color: #a9440c; color: #fff; }
+  #root .registry-desktop-workspace .registry-filter-toggle:focus-visible { outline-color: #c45310; }
+  #root .registry-filter-chevron { display: inline-flex; color: inherit; margin-left: 1px; transition: transform .16s ease; }
   #root .registry-filter-chevron svg { width: 13px; height: 13px; }
   #root .registry-filter-toggle.is-active .registry-filter-chevron { transform: rotate(180deg); }
-  #root .registry-filter-number { min-width: 18px; height: 18px; display: grid; place-items: center; background: #185187; color: white; border-radius: 4px; font-size: 11px; }
+  #root .registry-filter-number { min-width: 18px; height: 18px; display: grid; place-items: center; background: white; color: #a9440c; border-radius: 4px; font-size: 11px; }
   #root .registry-sort, #root .registry-page-size { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; color: #6a7d90; font-size: 12px; }
   #root .registry-sort select, #root .registry-page-size select {
     min-height: 36px;
