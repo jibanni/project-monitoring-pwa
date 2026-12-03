@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { refreshSharedProjects } from '../lib/projectDataCache'
 import { useAuth } from '../context/AuthContext'
+import { useDesktopViewport } from '../hooks/useDesktopViewport'
+import SubayAutoSyncPilot from '../components/SubayAutoSyncPilot'
 import {
   createProjectFingerprint,
   getSubayProjectFingerprint,
@@ -325,6 +327,7 @@ function buildPreviewRows(records: SubayImportRecord[], existingProjects: Existi
 
 export default function SubayImport() {
   const navigate = useNavigate()
+  const isDesktop = useDesktopViewport()
   const auth = useAuth() as any
   const isAdmin = Boolean(auth?.isAdmin) || textValue(auth?.profile?.role).toLowerCase() === 'admin'
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -647,6 +650,8 @@ export default function SubayImport() {
           {errorMessage || successMessage}
         </section>
       )}
+
+      {isDesktop && <SubayAutoSyncPilot />}
 
       <section className="subay-import-card subay-import-upload-card">
         <div className="subay-import-upload-copy">

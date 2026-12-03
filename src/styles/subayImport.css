@@ -513,3 +513,42 @@
     font-size: 1.42rem;
   }
 }
+
+/* AutoSync is an admin desktop-only, read-only pilot. */
+.subay-autosync-pilot { display: none; }
+@media (min-width: 1024px) {
+  .subay-autosync-pilot {
+    display: block;
+    padding: 20px 24px;
+    border-radius: 20px;
+    border-color: #cbd9eb;
+    background: #f8fbff;
+  }
+  .subay-autosync-heading, .subay-autosync-result-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .subay-autosync-kicker {
+    color: #356092;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .subay-autosync-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+  .subay-autosync-status { font-size: 0.75rem; color: #925b18; font-weight: 750; }
+  .subay-autosync-notice { padding: 10px 13px; border: 1px solid #dbe4f0; border-radius: 10px; background: white; margin-top: 14px !important; }
+  .subay-autosync-results { margin-top: 16px; padding-top: 16px; border-top: 1px solid #dbe4f0; }
+  .subay-autosync-result-head strong { color: #174b87; }
+  .subay-autosync-file-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+  .subay-autosync-file { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; min-width: 0; background: white; border: 1px solid #dbe4f0; border-radius: 12px; }
+  .subay-autosync-file > span, .subay-autosync-file dt { font-size: 0.8rem; color: #64748b; }
+  .subay-autosync-filename { overflow-wrap: anywhere; color: #0f172a; font-size: 0.9rem; }
+  .subay-autosync-file dl { margin: 6px 0 0; display: grid; gap: 6px; }
+  .subay-autosync-file dl > div { display: flex; justify-content: space-between; gap: 8px; }
+  .subay-autosync-file dd { margin: 0; color: #0f172a; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .subay-autosync-error, .subay-autosync-errors { color: #991b1b !important; font-size: 0.85rem; line-height: 1.6; }
+}
