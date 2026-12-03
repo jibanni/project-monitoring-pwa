@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from'react'
 import { createPortal, flushSync } from'react-dom'
-import type { ChangeEvent, FormEvent, KeyboardEvent } from'react'
+import type { ChangeEvent, CSSProperties, FormEvent, KeyboardEvent } from'react'
+import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import { Link, useLocation, useNavigate, useParams } from'react-router-dom'
 import { supabase } from'../lib/supabase'
 import { clearFormDraft, createFormDraftKey, loadFormDraftEntry, saveFormDraft } from'../lib/formDraftStorage'
@@ -37,6 +38,7 @@ import'../styles/projectUpdates.css'
 import'../styles/projectUpdatesModalFix.css'
 import'../styles/projectUpdateSubpage.css'
 import'../styles/projectUpdateDesktopPolish.css'
+import '../styles/projectUpdateWorkspace.css'
 
 type ProjectRecord = {
   id: string
@@ -891,6 +893,7 @@ function getHeroTitleSizeClass(value?: string | null) {
 
 
 export default function ProjectUpdates() {
+  const isDesktopViewport = useDesktopViewport()
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -3751,7 +3754,12 @@ export default function ProjectUpdates() {
               <span className="pu-wizard-count">Step {currentVisibleStepNumber} of {visibleWizardSteps.length}</span>
             </div>
 
-            <div className="pu-wizard-progress" ref={wizardProgressRef} aria-label="Project Update steps">
+            <div className="pu-wizard-progress" ref={wizardProgressRef} aria-label="Project Update steps"
+              style={isDesktopViewport ? {
+                '--pu-step-count': visibleWizardSteps.length,
+                '--pu-step-inset': `${50 / visibleWizardSteps.length}%`,
+                '--pu-step-progress': `${((currentVisibleStepNumber - 1) / Math.max(1, visibleWizardSteps.length - 1)) * 100}%`,
+              } as CSSProperties : undefined}>
               {visibleWizardSteps.map((step, visibleIndex) => {
                 const isCurrent = wizardStep === step.number
                 const isReached = step.number <= maxReachedStep
@@ -3768,12 +3776,12 @@ export default function ProjectUpdates() {
                     onClick={() => jumpToWizardStep(step.number)}
                     disabled={!isReached}
                     aria-current={isCurrent ? 'step' : undefined}
-                    aria-label={`${step.number}. ${step.title}${isCompleted ? ', completed' : isCurrent ? ', current step' : ''}`}
+                    aria-label={`${visibleIndex + 1}. ${step.title}${isCompleted ? ', completed' : isCurrent ? ', current step' : ''}`}
                     title={step.title}
                   >
                     <span aria-hidden="true">{visibleIndex + 1}</span>
-                    {isCurrent && (
-                      <strong className="pu-wizard-active-step-title">{step.shortTitle}</strong>
+                    {(isCurrent || isDesktopViewport) && (
+                      <strong className={isCurrent ? 'pu-wizard-active-step-title' : 'pu-wizard-desktop-step-title'}>{step.shortTitle}</strong>
                     )}
                   </button>
                 )

@@ -61,7 +61,8 @@
     justify-content: center;
     margin: 0 0 0 auto;
     gap: 6px;
-    min-height: 35px;
+    min-height: 38px;
+    height: 38px;
     padding: 0 10px;
     background: #c45310 !important;
     color: #fff !important;
@@ -91,7 +92,7 @@
 
   body #root .analysis-filter-search { flex: 2 1 260px; min-width: 0; }
   body #root .analysis-filter-search .pm-unified-search-field {
-    --pms-filter-h: 35px;
+    --pms-filter-h: 38px;
     --pms-filter-radius: 7px;
     margin: 0 !important;
   }
@@ -175,10 +176,55 @@
     grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
     gap: 9px;
     min-width: 0;
-    --pms-filter-h: 37px;
+    --pms-filter-h: 40px;
     --pms-filter-label-h: 16px;
     --pms-filter-gap: 5px;
-    --pms-filter-radius: 6px;
+    --pms-filter-radius: 7px;
+    padding-bottom: 2px;
+  }
+  /* Both custom filter components occupy the same two rows. Older filter
+     styles fixed multi-select at 40px while the enclosing grid expected 37px;
+     the animation's clipping mask could then cut off the lower border. */
+  body #root .analysis-filter-panel .analysis-filter-grid > :is(.pms-single-filter, .pms-multi-filter) {
+    display: grid !important;
+    grid-template-rows: 16px 40px !important;
+    gap: 5px !important;
+    width: 100% !important;
+    height: 61px !important;
+    min-height: 61px !important;
+    max-height: 61px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    align-self: start !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+  body #root .analysis-filter-panel .analysis-filter-grid :is(.pms-single-filter-trigger, .pms-multi-filter-trigger) {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    margin: 0 !important;
+    border: 1px solid #cbd8e6 !important;
+    border-radius: 7px !important;
+    background-clip: padding-box;
+  }
+  body #root .analysis-filter-panel .analysis-filter-grid .is-filtered :is(.pms-single-filter-trigger, .pms-multi-filter-trigger) {
+    border-color: #8eb3d9 !important;
+  }
+  body #root .analysis-filter-panel .analysis-filter-grid :is(.pms-single-filter-trigger, .pms-multi-filter-trigger):is(:hover, :focus-visible),
+  body #root .analysis-filter-panel .analysis-filter-grid .is-open :is(.pms-single-filter-trigger, .pms-multi-filter-trigger) {
+    border-color: #87acd0 !important;
+  }
+  body #root .analysis-filter-panel .analysis-filter-grid :is(.pms-single-filter-label, .pms-multi-filter-label) {
+    height: 16px !important;
+    min-height: 16px !important;
+    max-height: 16px !important;
+    line-height: 16px !important;
   }
   body #root .analysis-filter-grid :is(.pms-single-filter-label, .pms-multi-filter-label) {
     color: #5d7188 !important;

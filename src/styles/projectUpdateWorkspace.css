@@ -1,0 +1,345 @@
+/* PMS10 desktop update workspace. Keep field logic, validation, drafts,
+   navigation and the mobile form intact; improve only the desktop layout. */
+@media (min-width: 1024px) {
+  body #root .app-shell.app-project-updates-route .app-main {
+    width: 100% !important;
+    max-width: 1840px !important;
+    margin: 0 auto !important;
+    padding: 10px 16px 28px !important;
+    box-sizing: border-box !important;
+  }
+
+  body #root .app-shell.app-project-updates-route .pu-page,
+  body #root .app-shell.app-project-updates-route .pu-page.is-pu-scrolled {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+  }
+
+  /* Project identity: an understated card and readable monitoring badges. */
+  body #root .app-shell.app-project-updates-route .pu-page > .pu-hero.pu-update-hero-card {
+    position: relative !important;
+    inset: auto !important;
+    z-index: 1 !important;
+    margin: 0 0 12px !important;
+    padding: 14px 18px 13px !important;
+    min-height: 0 !important;
+    border: 1px solid #d7e3ef !important;
+    border-left: 3px solid #d89a20 !important;
+    border-radius: 11px !important;
+    box-shadow: 0 4px 14px #17365408 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-hero-card .pu-update-hero-content {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-hero-card .pu-eyebrow {
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    color: #ad6b11 !important;
+    margin: 0 0 4px !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-hero-card .pu-update-hero-title {
+    max-width: none !important;
+    color: #102d50 !important;
+    font-size: clamp(21px, 2vw, 30px) !important;
+    line-height: 1.2 !important;
+    font-weight: 700 !important;
+    letter-spacing: -.025em !important;
+    overflow-wrap: anywhere;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-hero-card .pu-update-hero-title.pu-title-length-4 {
+    font-size: clamp(20px, 1.7vw, 26px) !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-hero-card .pu-compact-location {
+    margin-top: 4px !important;
+    color: #536b85 !important;
+    font-size: 13px !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-page .pu-update-hero-card .pu-flat-monitoring {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin: 8px 0 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    background: transparent !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-page .pu-update-hero-card .pu-flat-monitoring > .pu-flat-monitoring__separator {
+    display: none !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-page .pu-update-hero-card .pu-flat-monitoring > .pu-flat-monitoring__value {
+    display: inline-flex !important;
+    min-height: 23px !important;
+    height: auto !important;
+    padding: 3px 9px !important;
+    align-items: center !important;
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+    font-weight: 500 !important;
+    border: 1px solid transparent !important;
+    border-radius: 5px !important;
+    color: #275274 !important;
+    background: #eaf2fb !important;
+    text-shadow: none !important;
+    opacity: 1 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-page .pu-update-hero-card .pu-flat-monitoring > .pu-flat-monitoring__value[data-tone="neutral"] { color: #465d76 !important; background: #edf2f7 !important; }
+  body #root .app-shell.app-project-updates-route .pu-page .pu-update-hero-card .pu-flat-monitoring > .pu-flat-monitoring__value:is([data-tone="positive"], [data-tone="none"]) { color: #17613b !important; background: #e6f5eb !important; }
+  body #root .app-shell.app-project-updates-route .pu-page .pu-update-hero-card .pu-flat-monitoring > .pu-flat-monitoring__value:is([data-tone="negative"], [data-tone="high"]) { color: #a52431 !important; background: #fcebee !important; }
+  body #root .app-shell.app-project-updates-route .pu-page .pu-update-hero-card .pu-flat-monitoring > .pu-flat-monitoring__value[data-tone="low"] { color: #77540a !important; background: #fcf3d9 !important; }
+  body #root .app-shell.app-project-updates-route .pu-page .pu-update-hero-card .pu-flat-monitoring > .pu-flat-monitoring__value[data-tone="moderate"] { color: #a14b14 !important; background: #fff1e3 !important; }
+
+  /* Compact stepper: number of columns follows site/office visible steps. */
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-wizard-shell {
+    padding: 12px 16px 10px !important;
+    border-radius: 11px !important;
+    scroll-margin-top: calc(var(--app-header-live-h, 96px) + var(--pms10-advisory-h, 40px) + 12px);
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-wizard-title-row {
+    margin: 0 0 9px !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-wizard-count {
+    background: #eaf2fb !important;
+    color: #174f84 !important;
+    min-height: 24px !important;
+    height: 24px !important;
+    padding: 0 9px !important;
+    font-size: 11px !important;
+    border-radius: 5px !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-wizard-progress {
+    display: grid !important;
+    grid-template-columns: repeat(var(--pu-step-count, 8), minmax(0, 1fr)) !important;
+    min-height: 53px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-wizard-progress::before {
+    left: var(--pu-step-inset, 6.25%) !important;
+    right: var(--pu-step-inset, 6.25%) !important;
+    top: 16px !important;
+    background: linear-gradient(to right, #90b7df var(--pu-step-progress, 0%), #dce6f0 var(--pu-step-progress, 0%)) !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-wizard-progress > button:is(button, .current, .completed) {
+    min-height: 53px !important;
+    height: 53px !important;
+    gap: 5px !important;
+    padding: 0 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-wizard-progress > button:is(button, .current, .completed) > span {
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    font-size: 12px !important;
+    clip-path: none !important;
+    border-radius: 50% !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-wizard-progress > button > :is(.pu-wizard-active-step-title, .pu-wizard-desktop-step-title) {
+    display: block !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    font-weight: 400 !important;
+    color: #596d84 !important;
+    margin: 0 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-wizard-progress > button.current > .pu-wizard-active-step-title {
+    color: #124b82 !important;
+    font-weight: 600 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-wizard-step-summary {
+    margin: 4px 0 0 !important;
+    font-size: 12px !important;
+    color: #536b85 !important;
+  }
+
+  /* Forms: compact section headings, consistent choices and field controls. */
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-update-section {
+    margin-top: 12px !important;
+    padding: 16px !important;
+    border-radius: 11px !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-update-section .pu-section-heading {
+    min-height: 0 !important;
+    padding: 0 0 12px !important;
+    margin: 0 0 15px !important;
+    gap: 10px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #e0e8f0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    grid-template-columns: 34px minmax(0, 1fr) !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-heading > span {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    color: #a95b14 !important;
+    background: #fff3e6 !important;
+    border: 1px solid #f0d8bd !important;
+    border-radius: 6px !important;
+    font-size: 13px !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-heading strong {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: #173b60 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-heading small {
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    color: #5c7187 !important;
+    line-height: 1.4 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-two-choice-grid > .pu-choice-card {
+    min-height: 62px !important;
+    height: auto !important;
+    padding: 11px 13px !important;
+    border: 1px solid #d2dfea !important;
+    border-radius: 8px !important;
+    background: #f8fafc !important;
+    box-shadow: none !important;
+    position: relative !important;
+    text-align: left !important;
+    transition: background 160ms ease, border-color 160ms ease !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-two-choice-grid > .pu-choice-card[aria-checked="true"] {
+    border-color: #5088b9 !important;
+    background: #eaf3fd !important;
+    box-shadow: inset 3px 0 0 #2266a2 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-two-choice-grid > .pu-choice-card strong {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: #173b60 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-two-choice-grid > .pu-choice-card small {
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+    font-weight: 400 !important;
+    color: #536b85 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-two-choice-grid > .pu-choice-card[aria-checked="true"] strong { color: #16568f !important; }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-quick .pu-quick-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px 14px !important;
+    align-items: end !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-quick .pu-quick-grid:has(.pu-action-gps) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(200px, .65fr) !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-quick .pu-date-field {
+    grid-column: 1 !important;
+    min-width: 0 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-quick .pu-long-date-field {
+    min-height: 54px !important;
+    padding: 8px 12px !important;
+    border-radius: 8px !important;
+    border: 1px solid #cfdce9 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-quick .pu-long-date-field strong {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    color: #173b60 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-quick .pu-long-date-field small {
+    font-size: 11px !important;
+    font-weight: 400 !important;
+    color: #596f86 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-quick .pu-date-change-btn {
+    min-height: 34px !important;
+    height: 34px !important;
+    border: 1px solid #c5d9ec !important;
+    border-radius: 6px !important;
+    background: #edf4fc !important;
+    color: #185486 !important;
+    box-shadow: none !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-quick .pu-action-gps {
+    grid-column: 2 !important;
+    width: 100% !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    border-radius: 8px !important;
+    background: #187647 !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    font-weight: 600 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-quick .pu-action-gps > span {
+    font-weight: 400 !important;
+    font-size: 12px !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-gps-inline-result {
+    padding: 10px 12px !important;
+    border-radius: 8px !important;
+    color: #306247 !important;
+    border: 1px solid #c9dfd0 !important;
+    background: #f1f8f3 !important;
+    box-shadow: none !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-gps-inline-result.muted {
+    color: #576c83 !important;
+    border-color: #d6e1ec !important;
+    background: #f7f9fb !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-gps-inline-result > em {
+    font-weight: 400 !important;
+    color: inherit !important;
+    font-style: normal !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-update-section :is(button, select, input, textarea):focus-visible {
+    outline: 2px solid #6d9dc9 !important;
+    outline-offset: 2px !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-wizard-navigation :is(.pu-primary-btn, .pu-secondary-btn, .pu-main-save-btn) {
+    border-radius: 8px !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (min-width: 1440px) {
+  body #root .app-shell.app-project-updates-route .app-main {
+    padding: 12px 18px 30px !important;
+  }
+}
+
+/* Both configurations must fit the workspace when the sidebar is expanded. */
+@media (min-width: 1024px) and (max-width: 1180px) {
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-quick .pu-quick-grid:has(.pu-action-gps) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  body #root .app-shell.app-project-updates-route .pu-update-subpage-system .pu-section-quick .pu-action-gps {
+    grid-column: 1 !important;
+    height: 42px !important;
+    min-height: 42px !important;
+  }
+}

@@ -199,23 +199,35 @@
 }
 
 
-/* Responsive desktop width: no mobile styles are changed. */
+/* One desktop gutter, matching the Dashboard. The detail workspace
+   must not add a second horizontal inset inside the shared app main. */
 @media (min-width: 1024px) {
-  .app-shell.app-project-details-route .app-main,
-  .app-shell.app-project-details-route.app-scrolled .app-main {
+  body #root .app-shell.app-project-details-route .app-main {
     width: 100% !important;
-    max-width: none !important;
-    padding-left: clamp(12px, 1.4vw, 26px) !important;
-    padding-right: clamp(12px, 1.4vw, 26px) !important;
+    max-width: 1840px !important;
+    margin: 0 auto !important;
+    padding: 10px 16px 28px !important;
+    box-sizing: border-box !important;
   }
 
-  .app-shell.app-project-details-route .pdd-workspace {
+  body #root .app-shell.app-project-details-route .pd-page {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  body #root .app-shell.app-project-details-route .pdd-workspace {
     width: 100%;
     max-width: none;
     min-width: 0;
-    margin-left: 0;
-    margin-right: 0;
-    padding-left: clamp(10px, 0.85vw, 18px);
-    padding-right: clamp(10px, 0.85vw, 18px);
+    margin: 0;
+    padding: 0 0 24px;
+  }
+}
+
+@media (min-width: 1440px) {
+  body #root .app-shell.app-project-details-route .app-main {
+    padding: 12px 18px 30px !important;
   }
 }
