@@ -1,0 +1,109 @@
+/* Desktop filter panels share a smooth, reversible reveal. The grid track
+   resolves to the content's actual height, including wrapped controls. */
+@media (min-width: 1024px) {
+  .pms-filter-collapse {
+    --pms-filter-motion-duration: 300ms;
+    --pms-filter-motion-easing: cubic-bezier(.22, .7, .26, 1);
+    --pms-filter-collapse-gap: 0px;
+    display: grid;
+    grid-template-rows: 0fr;
+    min-width: 0;
+    min-height: 0;
+    flex: 0 0 auto;
+    margin-top: calc(-1 * var(--pms-filter-collapse-gap));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      grid-template-rows var(--pms-filter-motion-duration) var(--pms-filter-motion-easing),
+      margin-top var(--pms-filter-motion-duration) var(--pms-filter-motion-easing),
+      opacity 200ms ease,
+      visibility 0s linear var(--pms-filter-motion-duration);
+  }
+
+  .pms-filter-collapse[data-open="true"] {
+    grid-template-rows: 1fr;
+    margin-top: 0;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      grid-template-rows var(--pms-filter-motion-duration) var(--pms-filter-motion-easing),
+      margin-top var(--pms-filter-motion-duration) var(--pms-filter-motion-easing),
+      opacity 240ms ease,
+      visibility 0s linear;
+  }
+
+  .pms-filter-collapse-clip {
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    display: flow-root;
+  }
+
+  /* Compensate for the toolbar's flex gap while collapsed. */
+  .pms-filter-collapse--analysis { --pms-filter-collapse-gap: 8px; }
+  .pms-filter-collapse--registry { --pms-filter-collapse-gap: 10px; }
+
+  /* Preserve the GIS popover position and map dimensions; animate the outer
+     popover, not an absolutely positioned child with zero intrinsic height. */
+  body #root .pm-map-page .pm-map-filter-card > .pms-filter-collapse--map {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 760;
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, .16);
+  }
+
+  body #root .pm-gis-enhanced-desktop .pm-gis-side-controls .pm-map-filter-card > .pms-filter-collapse--map {
+    top: 100%;
+  }
+
+  body #root .pm-map-page .pm-map-filter-card .pms-filter-collapse--map .pm-unified-filter-body:not([hidden]) {
+    position: static !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Existing mobile drilldown rules hide the body and fix the shell height.
+     On desktop let the shared transition determine the shell's height. */
+  body .dashboard-modal-backdrop .dashboard-drilldown-filter-shell.has-animated-filters:is(.is-open, .is-collapsed) {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  body .dashboard-modal-backdrop .dashboard-drilldown-filter-shell.has-animated-filters.is-collapsed .dashboard-drilldown-filterbar {
+    display: grid !important;
+  }
+
+  /* Custom selection menus remain portaled above the panels. */
+  @keyframes pms-filter-menu-reveal {
+    from { opacity: 0; translate: 0 var(--pms-filter-menu-offset, -5px); }
+    to { opacity: 1; translate: 0 0; }
+  }
+
+  body :is(.pms-single-filter-menu, .pms-multi-filter-menu, .exec2517-fy-menu.exec2531-fy-menu) {
+    animation: pms-filter-menu-reveal 180ms cubic-bezier(.22, .7, .26, 1) both !important;
+  }
+  body :is(.pms-single-filter-menu, .pms-multi-filter-menu)[data-placement="above"] {
+    --pms-filter-menu-offset: 5px;
+  }
+
+  body :is(.analysis-filter-toggle, .registry-filter-toggle, .pm-unified-filter-toggle, .dashboard-drilldown-filter-toggle) {
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease !important;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .pms-filter-collapse,
+  .pms-filter-collapse[data-open="true"] {
+    transition: none !important;
+  }
+  body :is(.pms-single-filter-menu, .pms-multi-filter-menu, .exec2517-fy-menu.exec2531-fy-menu) {
+    animation: none !important;
+  }
+}

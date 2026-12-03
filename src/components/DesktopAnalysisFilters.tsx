@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import '../styles/desktopAnalysisFilters.css'
+import AnimatedFilterBody from './AnimatedFilterBody'
 
 export type AnalysisFilterChip = {
   key: string
@@ -55,13 +56,13 @@ export default function DesktopAnalysisFilters({
         </button>)}
         <button type="button" className="analysis-filter-clear" onClick={onClear}>Clear all</button>
       </div>}
-      <div id={fieldsId} className="analysis-filter-fields" hidden={!open}>
+      <AnimatedFilterBody id={fieldsId} className="analysis-filter-fields" open={open} variant="analysis">
         <div className="analysis-filter-field-heading">
           <span>Refine projects</span>
           <span>{chips.length ? `${chips.length} active ${chips.length === 1 ? 'filter' : 'filters'}` : 'No filters applied'}</span>
         </div>
         <div className="analysis-filter-grid">{children}</div>
-      </div>
+      </AnimatedFilterBody>
     </section>
   )
 }

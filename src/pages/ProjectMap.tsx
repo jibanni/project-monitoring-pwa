@@ -1,3 +1,4 @@
+import AnimatedFilterBody from '../components/AnimatedFilterBody'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -1549,13 +1550,14 @@ export default function ProjectMap() {
             className="pm-unified-filter-toggle"
             onClick={() => setShowFilters((current) => !current)}
             aria-expanded={showFilters}
+            aria-controls={isDesktopViewport ? "gis-map-filter-fields" : undefined}
           >
             {showFilters ? 'Hide' : 'Filter'}
           </button>
         </div>
       </div>
 
-      <div className="pm-unified-filter-body" hidden={!showFilters}>
+      <AnimatedFilterBody id={isDesktopViewport ? "gis-map-filter-fields" : undefined} className="pm-unified-filter-body" open={showFilters} variant="map" desktop={isDesktopViewport}>
         <label className="pm-unified-search-field">
           <SearchIcon />
           <input
@@ -1640,7 +1642,7 @@ export default function ProjectMap() {
             </button>
           )}
         </div>
-      </div>
+      </AnimatedFilterBody>
     </section>
   )
 

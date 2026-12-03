@@ -38,7 +38,7 @@ test('desktop registry renders a paginated list and table with permitted actions
     assert.ok(!list.includes('>Import<'))
     assert.ok(list.includes('1,278</strong> projects'))
     assert.ok(list.includes('No filters applied'))
-    assert.ok(list.includes('id="registry-desktop-filter-fields" class="registry-filter-fields" hidden=""'))
+    assert.match(list, /class="pms-filter-collapse pms-filter-collapse--registry" data-open="false" inert="" aria-hidden="true"/)
     const filtered = renderToStaticMarkup(React.createElement(Registry, {
       ...props, rows: rows.slice(0, 2), filtersOpen: true,
       filterChips: [{key:'year:2026', label:'FY 2026', onRemove:noop}],
@@ -48,6 +48,7 @@ test('desktop registry renders a paginated list and table with permitted actions
     assert.ok(filtered.includes('Refine projects'))
     assert.ok(filtered.includes('Remove filter FY 2026'))
     assert.ok(filtered.includes('aria-expanded="true"'))
+    assert.match(filtered, /class="pms-filter-collapse pms-filter-collapse--registry" data-open="true" aria-hidden="false"/)
     assert.ok(filtered.includes('>Funding</legend>'))
     assert.ok(filtered.includes('> Clear all</button>'))
     assert.ok(!filtered.includes('No filters applied'))

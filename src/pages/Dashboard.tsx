@@ -32,6 +32,7 @@ import { buildProgramFilterOptions, normalizeFundingProgramName } from '../utils
 import MultiSelectFilter from '../components/MultiSelectFilter'
 import SingleSelectFilter from '../components/SingleSelectFilter'
 import DesktopAnalysisFilters, { type AnalysisFilterChip } from '../components/DesktopAnalysisFilters'
+import AnimatedFilterBody from '../components/AnimatedFilterBody'
 import { matchesMultiFilter, normalizeMultiFilterValue } from '../utils/multiFilter'
 import {
   getCanonicalProjectLgu,
@@ -1551,7 +1552,7 @@ export default function Dashboard() {
           <div
             className={`dashboard-drilldown-filter-shell ${
               showDrilldownFilters ? 'is-open' : 'is-collapsed'
-            }`}
+            } ${isDesktopViewport ? 'has-animated-filters' : ''}`}
           >
             <div className="dashboard-drilldown-filter-heading">
               <div className="dashboard-drilldown-filter-heading-copy">
@@ -1582,12 +1583,15 @@ export default function Dashboard() {
               </button>
             </div>
 
-            {showDrilldownFilters ? (
-              <div
-                id="dashboard-drilldown-filter-fields"
-                className="dashboard-drilldown-filterbar"
-                aria-label="Drilldown filters"
-              >
+            <AnimatedFilterBody
+              id="dashboard-drilldown-filter-fields"
+              className="dashboard-drilldown-filterbar"
+              aria-label="Drilldown filters"
+              open={showDrilldownFilters}
+              variant="drilldown"
+              desktop={isDesktopViewport}
+              mobileUnmount
+            >
             <label className="dashboard-drilldown-search">
               <span>Search</span>
               <div className="pms-drilldown-search-control">
@@ -1663,8 +1667,7 @@ export default function Dashboard() {
             >
               Reset
             </button>
-              </div>
-            ) : null}
+            </AnimatedFilterBody>
           </div>
 
           <div

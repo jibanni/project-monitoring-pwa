@@ -1,4 +1,5 @@
 import {
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -6,6 +7,7 @@ import {
   useState,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { FilterCollapseContext } from './filterCollapseContext'
 import '../styles/multiSelectFilter.css'
 
 type MultiSelectFilterProps = {
@@ -43,6 +45,8 @@ export default function MultiSelectFilter({
   commitOnDone = false,
 }: MultiSelectFilterProps) {
   const [open, setOpen] = useState(false)
+  const panelOpen = useContext(FilterCollapseContext)
+  useEffect(() => { if (!panelOpen) setOpen(false) }, [panelOpen])
   const [placement, setPlacement] = useState<MenuPlacement | null>(null)
   const [draftValues, setDraftValues] = useState<string[]>(values)
 
@@ -224,11 +228,12 @@ export default function MultiSelectFilter({
   }
 
   const menu =
-    open && placement
+    open && panelOpen && placement
       ? createPortal(
           <div
             ref={menuRef}
             className="pms-multi-filter-menu pms-multi-filter-menu-portal"
+            data-placement={placement.bottom === undefined ? "below" : "above"}
             role="listbox"
             aria-label={`${label} options`}
             aria-multiselectable="true"

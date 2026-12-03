@@ -38,7 +38,7 @@ test('collapsed and expanded desktop filters render counts, search and removable
     const collapsed = renderToStaticMarkup(React.createElement(Panel, base, filter))
     assert.ok(collapsed.includes('104</strong> of 1,278 projects'))
     assert.ok(collapsed.includes('aria-expanded="false"'))
-    assert.ok(collapsed.includes('class="analysis-filter-fields" hidden=""'))
+    assert.match(collapsed, /class="pms-filter-collapse pms-filter-collapse--analysis" data-open="false" inert="" aria-hidden="true"/)
     assert.ok(collapsed.includes('analysis-filter-search'))
     assert.ok(!collapsed.includes('Clear all'))
     const expanded = renderToStaticMarkup(React.createElement(Panel, {
@@ -48,7 +48,7 @@ test('collapsed and expanded desktop filters render counts, search and removable
       ],
     }, filter))
     assert.ok(expanded.includes('aria-expanded="true"'))
-    assert.ok(!expanded.includes('class="analysis-filter-fields" hidden=""'))
+    assert.match(expanded, /class="pms-filter-collapse pms-filter-collapse--analysis" data-open="true" aria-hidden="false"/)
     assert.ok(expanded.includes('Remove filter Misamis Occidental'))
     assert.ok(expanded.includes('Remove filter FY: 2025, 2026'))
     assert.ok(expanded.includes('Clear all'))

@@ -1,4 +1,5 @@
 import {
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -6,6 +7,7 @@ import {
   useState,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { FilterCollapseContext } from './filterCollapseContext'
 import '../styles/singleSelectFilter.css'
 
 export type SingleSelectOption = {
@@ -44,6 +46,8 @@ export default function SingleSelectFilter({
   ariaLabel,
 }: SingleSelectFilterProps) {
   const [open, setOpen] = useState(false)
+  const panelOpen = useContext(FilterCollapseContext)
+  useEffect(() => { if (!panelOpen) setOpen(false) }, [panelOpen])
   const [placement, setPlacement] = useState<MenuPlacement | null>(null)
 
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -180,11 +184,12 @@ export default function SingleSelectFilter({
   }
 
   const menu =
-    open && placement
+    open && panelOpen && placement
       ? createPortal(
           <div
             ref={menuRef}
             className="pms-single-filter-menu"
+            data-placement={placement.bottom === undefined ? "below" : "above"}
             role="listbox"
             aria-label={ariaLabel || `${label} options`}
             style={{

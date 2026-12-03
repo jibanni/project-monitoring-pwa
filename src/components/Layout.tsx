@@ -25,6 +25,7 @@ import '../styles/sidebarFooterDesktopPolish.css'
 import '../styles/sidebarBrandingPolish.css'
 import '../styles/sidebarInstitutionalRefresh.css'
 import '../styles/dashboardDataSourceSwitch.css'
+import '../styles/filterMotion.css'
 
 const InspectionFollowUps = lazy(() => import('./InspectionFollowUps'))
 

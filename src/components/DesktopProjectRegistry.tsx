@@ -11,6 +11,7 @@ import {
 } from '../utils/projectRegistryDesktop'
 import type { RegistrySortable, RegistrySort, RegistryPageSize, RegistryView } from '../utils/projectRegistryDesktop'
 import '../styles/projectRegistryWorkspace.css'
+import AnimatedFilterBody from './AnimatedFilterBody'
 
 export type DesktopRegistryRow = RegistrySortable & {
   funding: string
@@ -181,13 +182,13 @@ export default function DesktopProjectRegistry({
             {onAdd && <button type="button" className="registry-tool-button registry-primary" onClick={onAdd}><RegistryIcon name="add"/><span>Add project</span></button>}
           </div>
         </div>
-        <div id="registry-desktop-filter-fields" className="registry-filter-fields" hidden={!filtersOpen}>
+        <AnimatedFilterBody id="registry-desktop-filter-fields" className="registry-filter-fields" open={filtersOpen} variant="registry">
           <div className="registry-filter-panel-heading">
             <div className="registry-filter-panel-title"><RegistryIcon name="filter"/><h3>Refine projects</h3><span>Filters apply instantly</span></div>
             <button type="button" className="registry-filter-reset" onClick={onClearFilters} disabled={!hasActiveFilters}><RegistryIcon name="refresh"/> Clear all</button>
           </div>
           {filterFields}
-        </div>
+        </AnimatedFilterBody>
       </section>
 
       {errorMessage && total === 0 && !loading && <div className="registry-error" role="alert"><strong>Projects unavailable</strong><p>{errorMessage}</p><button type="button" className="registry-tool-button" onClick={onRefresh}>Retry</button></div>}
