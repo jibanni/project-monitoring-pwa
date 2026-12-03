@@ -20,7 +20,7 @@ import { useAuth } from '../context/AuthContext'
 import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import { readPageView, removePageView, writePageView } from '../lib/pageViewMemory'
 import { type AorProjectLike } from '../utils/aorAccess'
-import { filterReportingProjects, reportingScope, canViewReportingProject } from '../utils/reportingAor'
+import { filterReportingProjects, reportingScope, canViewReportingProject, canUseActualDashboard, permittedDashboardSource } from '../utils/reportingAor'
 import {
   getPmsPhysicalAccomplishment,
   getPmsProjectStatus,
@@ -577,16 +577,18 @@ function canUseExecutiveDashboard(auth: any) {
 export default function Dashboard() {
   const executiveAuth = useAuth()
   const hasExecutiveDashboard = canUseExecutiveDashboard(executiveAuth)
+  const allowsActual = canUseActualDashboard(executiveAuth)
   const initialDashboardView: 'executive' | 'detailed' =
     new URLSearchParams(window.location.search).get('view') === 'detailed'
       ? 'detailed'
       : 'executive'
 
-  const [dataSource, setDataSource] = useState<'official' | 'onsite'>(() =>
+  const [requestedSource, setRequestedSource] = useState<'official' | 'onsite'>(() =>
     window.localStorage.getItem('pms10:dashboard-data-source') === 'onsite'
       ? 'onsite'
       : 'official',
   )
+  const dataSource = permittedDashboardSource(executiveAuth, requestedSource)
   const [dashboardView, setDashboardView] = useState<'executive' | 'detailed'>(
     initialDashboardView,
   )
@@ -629,13 +631,13 @@ export default function Dashboard() {
     const handleSourceRequest = (event: Event) => {
       const source = (event as CustomEvent<{ source?: 'official' | 'onsite' }>).detail?.source
       if (source !== 'official' && source !== 'onsite') return
-      setDataSource(source)
+      setRequestedSource(source === 'onsite' && allowsActual ? 'onsite' : 'official')
     }
     window.addEventListener('pms10:dashboard-data-source-request', handleSourceRequest as EventListener)
     return () => {
       window.removeEventListener('pms10:dashboard-data-source-request', handleSourceRequest as EventListener)
     }
-  }, [])
+  }, [allowsActual])
 
   useEffect(() => {
     window.localStorage.setItem('pms10:dashboard-view', visualDashboardView)
@@ -723,7 +725,7 @@ export default function Dashboard() {
   const showingActual = activeSource === 'onsite'
   const reportingMasterlist = useMemo(() => filterReportingProjects(projects, auth), [projects, auth])
   const { onsiteProjects } = useOnsiteProjectSnapshots(reportingMasterlist, showingActual)
-  const dashboardSourceProjects = showingActual ? onsiteProjects : isDesktopViewport ? officialProjects : projects
+  const dashboardSourceProjects = showingActual ? onsiteProjects : (isDesktopViewport || !allowsActual) ? officialProjects : projects
   const [storedDrilldown, setDrilldown] = useState<DrilldownState | null>(null)
   const drilldown = useMemo(() => storedDrilldown?.dataSource === activeSource
     ? { ...storedDrilldown, projects: storedDrilldown.projects.filter(project => canViewReportingProject(project, auth)) } : null, [storedDrilldown, activeSource, auth])
@@ -1740,7 +1742,7 @@ export default function Dashboard() {
             scope={scope}
             projects={aorProjects}
             officialProjects={officialAorProjects}
-            dataSource={dataSource}
+            dataSource={activeSource}
             onOpenDetailed={() => switchDashboardView('detailed')}
           />
         </div>

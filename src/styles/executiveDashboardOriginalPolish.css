@@ -788,3 +788,17 @@
     transition: none !important;
   }
 }
+
+/* A single assigned jurisdiction is a readable heading, not a wheel item. */
+@media (min-width: 1024px) {
+  .exec13-shell .exec23-area-selector .exec23-fixed-area-title {
+    display:block; width:100%; max-width:100%; margin:0 auto 3px!important;
+    padding:3px 14px 5px; color:#0d3a68; text-align:center;
+    font-size:clamp(23px,2.1vw,36px)!important; font-weight:750!important;
+    line-height:1.15!important; letter-spacing:-.025em;
+    white-space:normal; overflow-wrap:anywhere; text-wrap:balance;
+  }
+  .exec13-shell .exec23-area-selector .exec23-fixed-area-title::after {
+    content:'';display:block;width:64px;height:2px;margin:5px auto 0;border-radius:4px;background:#dfa53f;
+  }
+}

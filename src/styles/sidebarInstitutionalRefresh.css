@@ -451,3 +451,11 @@
     transition: none !important;
   }
 }
+
+@media (min-width: 1024px) {
+  .pms10-floating-view-switch .pms10-official-source-label {
+    display:inline-flex;align-items:center;justify-content:center;align-self:center;
+    color:#28557c;background:#edf4fc;border:1px solid #d7e5f2;border-radius:6px;
+    padding:5px 9px;font-size:11px!important;font-weight:550!important;white-space:nowrap;
+  }
+}

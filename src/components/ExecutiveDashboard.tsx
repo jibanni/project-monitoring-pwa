@@ -1398,6 +1398,9 @@ export default function ExecutiveDashboard({
           </div>
 
           <div className="exec23-area-selector" aria-label="Area selector">
+            {provinceOptions.length <= 1 ? (
+              <h2 className="exec23-fixed-area-title">{scope.label}</h2>
+            ) : <>
             <div
               className="exec23-area-wheel exec27-area-wheel"
               role="group"
@@ -1434,7 +1437,7 @@ export default function ExecutiveDashboard({
                     aria-label={item.offset === 0 ? `${item.area}, selected reporting area` : `Show ${item.area}`}
                     title={item.area}
                   >
-                    {!scope.regional && scope.areas.length === 1 ? scope.label : areaCarouselLabel(item.area)}
+                    {areaCarouselLabel(item.area)}
                   </button>
                 )
               })}
@@ -1453,10 +1456,11 @@ export default function ExecutiveDashboard({
                   aria-label={item.offset === 0 ? `${item.area}, current area` : `Show ${item.area}`}
                   title={item.area}
                 >
-                  {!scope.regional && scope.areas.length === 1 ? scope.label : areaCarouselLabel(item.area)}
+                  {areaCarouselLabel(item.area)}
                 </button>
               ))}
             </div>
+            </>}
 
             <span className="exec23-area-subtitle">{!scope.areas.length ? "No assigned AOR · contact your administrator" : scope.regional ? areaSubtitle(selectedProvince) : scope.lguScoped ? "Assigned LGU Portfolio" : "Assigned AOR Portfolio"}</span>
             <small className="exec23-area-scope">

@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { reportingScope } from '../utils/reportingAor'
+import { reportingScope, canUseActualDashboard, permittedDashboardSource } from '../utils/reportingAor'
 import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import AdvisoryTicker from './AdvisoryTicker'
 import NetworkBackdrop from './NetworkBackdrop'
@@ -423,6 +423,7 @@ export default function Layout({ children }: LayoutProps) {
 
   const isDesktopViewport = useDesktopViewport()
   const hasExecutiveDashboard = canUseExecutiveDashboardFromLayout(auth, profileRole)
+  const allowsActual = canUseActualDashboard(auth)
   const [globalDashboardView, setGlobalDashboardView] = useState<DashboardViewMode>(() => {
     if (typeof window === 'undefined') return 'executive'
 
@@ -430,12 +431,14 @@ export default function Layout({ children }: LayoutProps) {
       ? 'detailed'
       : 'executive'
   })
-  const [globalDashboardDataSource, setGlobalDashboardDataSource] = useState<DashboardDataSource>(() =>
+  const [requestedDashboardDataSource, setGlobalDashboardDataSource] = useState<DashboardDataSource>(() =>
     typeof window !== 'undefined' &&
     window.localStorage.getItem(DASHBOARD_DATA_SOURCE_STORAGE_KEY) === 'onsite'
       ? 'onsite'
       : 'official',
   )
+
+  const globalDashboardDataSource = permittedDashboardSource(auth, requestedDashboardDataSource)
 
   const currentRoute = useMemo(
     () => getRouteFromLocation(location),
@@ -481,15 +484,16 @@ export default function Layout({ children }: LayoutProps) {
       const source = (event as CustomEvent<{ source?: DashboardDataSource }>).detail?.source
       if (source !== 'official' && source !== 'onsite') return
 
-      setGlobalDashboardDataSource(source)
-      window.localStorage.setItem(DASHBOARD_DATA_SOURCE_STORAGE_KEY, source)
+      const permitted = source === 'onsite' && allowsActual ? 'onsite' : 'official'
+      setGlobalDashboardDataSource(permitted)
+      window.localStorage.setItem(DASHBOARD_DATA_SOURCE_STORAGE_KEY, permitted)
     }
 
     window.addEventListener(DASHBOARD_DATA_SOURCE_STATE_EVENT, onDashboardDataSourceState as EventListener)
     return () => {
       window.removeEventListener(DASHBOARD_DATA_SOURCE_STATE_EVENT, onDashboardDataSourceState as EventListener)
     }
-  }, [])
+  }, [allowsActual])
 
   useEffect(() => {
     if (location.pathname !== '/dashboard') return
@@ -851,6 +855,7 @@ export default function Layout({ children }: LayoutProps) {
   }
 
   const handleGlobalDashboardDataSource = (nextSource: DashboardDataSource) => {
+    if (nextSource === 'onsite' && !allowsActual) return
     setGlobalDashboardDataSource(nextSource)
     window.localStorage.setItem(DASHBOARD_DATA_SOURCE_STORAGE_KEY, nextSource)
 
@@ -1093,7 +1098,7 @@ export default function Layout({ children }: LayoutProps) {
       data-source={globalDashboardDataSource}
       aria-label="Dashboard view and project data selectors"
     >
-      {location.pathname === '/dashboard' && (
+      {location.pathname === '/dashboard' && allowsActual && (
         <nav className="pms10-floating-data-source__track" aria-label="Project data source">
           <span className="pms10-floating-data-source__thumb" aria-hidden="true" />
           <button
@@ -1118,6 +1123,7 @@ export default function Layout({ children }: LayoutProps) {
           </button>
         </nav>
       )}
+      {location.pathname === '/dashboard' && !allowsActual && <span className="pms10-official-source-label" title="Only official SubayBAYAN data is available for this account">SubayBAYAN</span>}
       <nav className="pms10-floating-view-switch__track" aria-label="Dashboard view">
         <span className="pms10-floating-view-switch__thumb" aria-hidden="true" />
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
-import { canViewReportingProject, canEditRegistryCoordinates, filterReportingProjects, reportingScope } from '../src/utils/reportingAor.ts'
+import { canViewReportingProject, canEditRegistryCoordinates, filterReportingProjects, reportingScope, canUseActualDashboard, permittedDashboardSource } from '../src/utils/reportingAor.ts'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
@@ -77,4 +77,36 @@ test('RPMES reads use server-controlled scope and shared settings; no client raw
   assert.match(migration,/enable row level security/)
   assert.match(migration,/Admin inserts RPMES links/)
   assert.match(migration,/Only engineers, PEOs and administrators/)
+})
+
+test('executive and read-only roles cannot select Actual even with a saved Actual source', () => {
+  for (const role of ['RD','ARD','PD','PDMU Chief','MLGOO','CD','CLGOO','Viewer','Provincial Director','Assistant Regional Director','Regional Director','unknown']) {
+    assert.equal(canUseActualDashboard(auth(role)),false,role)
+    assert.equal(permittedDashboardSource(auth(role),'onsite'),'official',role)
+  }
+  for (const role of ['Admin','RO Engineer','PO Engineer','PEO']) {
+    assert.equal(canUseActualDashboard(auth(role)),true,role)
+    assert.equal(permittedDashboardSource(auth(role),'onsite'),'onsite',role)
+    assert.equal(permittedDashboardSource(auth(role),'official'),'official',role)
+    assert.equal(canUseActualDashboard(auth(role,{is_active:false})),false,role)
+  }
+  assert.equal(permittedDashboardSource(null,'onsite'),'official')
+  const dashboard = readFileSync(new URL('../src/pages/Dashboard.tsx',import.meta.url),'utf8')
+  const layout = readFileSync(new URL('../src/components/Layout.tsx',import.meta.url),'utf8')
+  const executive = readFileSync(new URL('../src/components/ExecutiveDashboard.tsx',import.meta.url),'utf8')
+  assert.match(dashboard,/permittedDashboardSource\(executiveAuth, requestedSource\)/)
+  assert.match(dashboard,/useOnsiteProjectSnapshots\(reportingMasterlist, showingActual\)/)
+  assert.match(dashboard,/dataSource=\{activeSource\}/)
+  assert.match(layout,/location.pathname === '\/dashboard' && allowsActual && \(/)
+  assert.match(executive,/provinceOptions.length <= 1 \? \(\s*<h2 className="exec23-fixed-area-title">\{scope.label\}/)
+})
+
+test('RPMES assignment lookup uses the caller RLS instead of service role', () => {
+  const edge = readFileSync(new URL('../supabase/functions/rpmes-shared/index.ts',import.meta.url),'utf8')
+  for (const table of ['profiles','po_engineer_lgu_assignments','ro_engineer_province_assignments']) {
+    assert.ok(edge.includes("userClient.from('"+table+"')"))
+    assert.ok(!edge.includes("service.from('"+table+"')"))
+  }
+  assert.ok(edge.includes("service.from('pms10_rpmes_links')"))
+  assert.match(edge,/userClient\.auth\.getUser\(\)/)
 })

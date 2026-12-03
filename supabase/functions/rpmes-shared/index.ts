@@ -27,18 +27,27 @@ Deno.serve(async req => {
     if (userError || !userData.user) return json({ error: 'Invalid session' }, 401)
     const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } })
     const uid = userData.user.id
+    // Assignment tables deliberately grant SELECT to authenticated users (own
+    // rows via RLS), not service_role. Use the caller's verified JWT here.
+    // The privileged client is limited to the administrator-managed link table.
     const [profile, po, ro] = await Promise.all([
-      service.from('profiles').select('role,approved,is_active,aor_level,province,huc,city,municipality').eq('id', uid).maybeSingle(),
-      service.from('po_engineer_lgu_assignments').select('province,municipality,is_active').eq('user_id', uid).eq('is_active', true),
-      service.from('ro_engineer_province_assignments').select('province,is_active').eq('user_id', uid).eq('is_active', true),
+      userClient.from('profiles').select('role,approved,is_active,aor_level,province,huc,city,municipality').eq('id', uid).maybeSingle(),
+      userClient.from('po_engineer_lgu_assignments').select('province,municipality,is_active').eq('user_id', uid).eq('is_active', true),
+      userClient.from('ro_engineer_province_assignments').select('province,is_active').eq('user_id', uid).eq('is_active', true),
     ])
-    if (profile.error || po.error || ro.error) return json({ error: 'Unable to verify assignment' }, 500)
+    if (profile.error || po.error || ro.error) {
+      console.error('RPMES assignment lookup failed', { profile: profile.error?.code, po: po.error?.code, ro: ro.error?.code })
+      return json({ error: 'Unable to verify assignment' }, 500)
+    }
     if (profile.data?.approved !== true || profile.data.is_active === false) return json({ error: 'Account not approved' }, 403)
     const auth = { profile: profile.data, poEngineerLguAssignments: po.data || [], roEngineerProvinceAssignments: ro.data || [] }
     const scope = reportingScope(auth)
     const body = await req.json()
     const { data: linkRows, error: linksError } = await service.from('pms10_rpmes_links').select('source_key,spreadsheet_id')
-    if (linksError) return json({ error: 'Shared RPMES links unavailable' }, 500)
+    if (linksError) {
+      console.error('RPMES source lookup failed', linksError.code)
+      return json({ error: 'Shared RPMES links unavailable' }, 500)
+    }
     const links = readRpmesSourceLinks(Object.fromEntries((linkRows || []).map(row => [row.source_key, row.spreadsheet_id])), {})
     if (body.action === 'catalog') {
       const years = new Set(RPMES_COHORTS.map(item => item.slice(0,4)))

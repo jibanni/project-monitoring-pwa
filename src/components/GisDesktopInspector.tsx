@@ -97,6 +97,11 @@ export function GisDesktopToolbar({
   </div>
 }
 
+export function gisRiskLabel(risk: string) {
+  const value = risk.trim()
+  return !value || value.toLowerCase() === 'none' ? 'No risk' : /risk$/i.test(value) ? value : `${value} risk`
+}
+
 function formatCoords(coords: [number, number] | null) {
   return coords ? coords.map(x => x.toFixed(6)).join(', ') : 'Not recorded'
 }
@@ -234,14 +239,14 @@ export function GisDesktopSidebar({
     <div className="pm-gis-side-scroll" role="list" aria-label={tab === 'projects' ? 'Mapped projects' : tab === 'gps' ? 'GPS issues' : 'Projects needing attention'}>
       {records.length === 0 && <div className="pm-gis-side-empty">No projects in this view.</div>}
       {records.map(row => <div key={row.id} ref={row.id === selectedId ? selectedRef : undefined} className={`pm-gis-side-row ${row.id === selectedId ? 'selected' : ''}`} role="listitem">
-        <button className="pm-gis-side-project" type="button" onClick={() => { onSelect(row.id); if (tab === 'gps') setReviewExpanded(row.id === reviewExpanded ? '' : row.id) }}>
-          <span className="pm-gis-side-project-area">{row.area} · FY {row.year}{row.program ? ` · ${row.program}` : ''}</span>
+        <button className="pm-gis-side-project" type="button" aria-pressed={row.id === selectedId} onClick={() => { onSelect(row.id); if (tab === 'gps') setReviewExpanded(row.id === reviewExpanded ? '' : row.id) }}>
           <strong>{row.title}</strong>
           <small>{row.lgu}{row.barangay ? ` · ${row.barangay}` : ''}</small>
+          <span className="pm-gis-side-project-area">{[row.area, row.year, row.program].filter(Boolean).join(' · ')}</span>
         </button>
         {tab === 'projects' && <div className="pm-gis-side-meta">
           <span>{row.status || 'Status unavailable'}</span>
-          <span className="pm-gis-side-risk">{row.risk}</span>
+          <span className="pm-gis-side-risk" data-risk={row.risk.toLowerCase()}>{gisRiskLabel(row.risk)}</span>
           <span>{row.locationSource}</span>
         </div>}
         {tab === 'gps' && <>

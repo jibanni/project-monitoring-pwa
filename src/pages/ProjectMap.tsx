@@ -36,6 +36,7 @@ import { reviewGisGps, getGisMonitoringAlerts, type GisGpsReview } from '../util
 import {
   GisDesktopToolbar,
   GisDesktopSidebar,
+  gisRiskLabel,
   type GisDeskGpsFilter,
   type GisDesktopRow,
   type GisDeskLayer,
@@ -1346,22 +1347,26 @@ export default function ProjectMap() {
           popupclose: () => setSelectedPopupProjectId(current => current === project.id ? '' : current),
         }}
       >
-        <Popup className="pm-map-project-popup" minWidth={275} maxWidth={330}>
-          <div className="pm-map-popup">
-            <h3>{project.project_name || 'Untitled Project'}</h3>
-            <p className="pm-map-popup-location">{getProjectLocation(project)}</p>
-            <div className="pm-map-popup-badges">
+        <Popup className="pm-map-project-popup pm-gis-desktop-project-popup" minWidth={310} maxWidth={350} maxHeight={430}>
+          <div className="pm-gis-popup-card">
+            <header className="pm-gis-popup-heading">
+              <h3>{project.project_name || 'Untitled Project'}</h3>
+              <p>{getProjectLocation(project)}</p>
+            </header>
+            <div className="pm-gis-popup-chips">
               <span className={getStatusClass(project.status)}>{project.status || 'No Status'}</span>
-              <span className={getRiskClass(getComputedRiskLevel(project))}>{getComputedRiskLevel(project)}</span>
+              <span className={getRiskClass(getComputedRiskLevel(project))}>{gisRiskLabel(getComputedRiskLevel(project))}</span>
             </div>
-            <dl>
+            <dl className="pm-gis-popup-facts">
               <div><dt>Program</dt><dd>{getFundingLabel(project)}</dd></div>
-              <div><dt>Project Cost</dt><dd>{formatPhpFull(project.budget)}</dd></div>
+              <div><dt>Project cost</dt><dd>{formatPhpFull(project.budget)}</dd></div>
               <div><dt>Variance</dt><dd className={`pm-map-variance ${variance.className}`}>{variance.compactLabel}</dd></div>
               <div><dt>Map GPS</dt><dd>{project.coordinateLabel}</dd></div>
             </dl>
-            <Link to={`/projects/${encodeURIComponent(project.id)}`}>View Details</Link>
-            {canEditRegistryCoordinates(project, auth) && <button type="button" className="pm-gis-popup-edit" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button>}
+            <footer className="pm-gis-popup-actions">
+              <Link to={`/projects/${encodeURIComponent(project.id)}`}>View details</Link>
+              {canEditRegistryCoordinates(project, auth) && <button type="button" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button>}
+            </footer>
           </div>
         </Popup>
       </Marker>

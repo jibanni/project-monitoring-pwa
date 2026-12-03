@@ -85,3 +85,15 @@ export function canEditRegistryCoordinates(project: AorProjectLike, auth: AorAut
   const role = getCanonicalRole(auth?.profile?.role)
   return ['Admin', 'RO Engineer', 'PO Engineer', 'PEO'].includes(role) && canViewReportingProject(project, auth)
 }
+
+// Only technical monitoring accounts can switch the dashboard to field observations.
+// Derive this from the approved profile, never a saved browser preference.
+export function canUseActualDashboard(auth: AorAuthLike | null | undefined) {
+  const p = auth?.profile
+  return p?.approved === true && p.is_active !== false &&
+    ['Admin', 'RO Engineer', 'PO Engineer', 'PEO'].includes(getCanonicalRole(p.role))
+}
+
+export function permittedDashboardSource(auth: AorAuthLike | null | undefined, requested: 'official' | 'onsite'): 'official' | 'onsite' {
+  return requested === 'onsite' && canUseActualDashboard(auth) ? 'onsite' : 'official'
+}

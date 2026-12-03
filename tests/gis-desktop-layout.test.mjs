@@ -50,3 +50,28 @@ test('the compact desktop GIS toolbar retains all map options and route controls
     await server.close()
   }
 })
+
+test('GIS project name precedes smaller actions, and desktop popup stays separate from mobile', async () => {
+  const server = await createServer({ configFile:false, appType:'custom', optimizeDeps:{noDiscovery:true,include:[]}, server:{middlewareMode:true,ws:false,watch:null} })
+  try {
+    const { GisDesktopSidebar, gisRiskLabel } = await server.ssrLoadModule('/src/components/GisDesktopInspector.tsx')
+    const { MemoryRouter } = await import('react-router-dom')
+    const noop = () => {}
+    const row = {id:'test',title:'Installation of solar street lights',code:'TEST',area:'Bukidnon',lgu:'Manolo Fortich',barangay:'Tankulan',year:'FY 2024',program:'SGLGIF',status:'Completed',risk:'None',cost:'Php 1,153,000.00',latitude:8.3,longitude:124.9,locationSource:'Project GPS',canUpdate:false,canEditCoordinates:false,gps:{needsReview:false},alerts:[]}
+    const props = {rows:[row],selectedId:'',onSelect:noop,onClearSelection:noop,onEditCoordinates:noop,gpsOnly:false,routeOpen:false,routeStops:[],onRouteToggleStop:noop,onRouteMove:noop,onRouteClear:noop,onRouteSuggest:noop,onRouteFit:noop,onRouteClose:noop}
+    const html = renderToStaticMarkup(React.createElement(MemoryRouter,null,React.createElement(GisDesktopSidebar,props)))
+    assert.ok(html.includes('<strong>Installation of solar street lights</strong>'))
+    assert.ok(html.indexOf('<strong>Installation') < html.indexOf('Bukidnon · FY 2024'))
+    assert.ok(!html.includes('FY FY'))
+    assert.ok(html.includes('No risk'))
+    assert.ok(html.includes('Locate on map') && html.includes('View details'))
+    assert.ok(!html.includes('Edit coordinates'))
+    const editable = renderToStaticMarkup(React.createElement(MemoryRouter,null,React.createElement(GisDesktopSidebar,{...props,rows:[{...row,canEditCoordinates:true}]})))
+    assert.ok(editable.includes('Edit coordinates'))
+    assert.equal(gisRiskLabel('High'),'High risk')
+    const page = readFileSync(new URL('../src/pages/ProjectMap.tsx',import.meta.url),'utf8')
+    assert.match(page,/pm-map-project-popup pm-gis-desktop-project-popup/)
+    assert.match(page,/<div className="pm-map-popup">/)
+    assert.match(page,/canEditRegistryCoordinates\(project, auth\) && <button type="button" onClick=\{\(\) => openCoordinateEditor\(project\)\}>Edit coordinates/)
+  } finally { await server.close() }
+})
