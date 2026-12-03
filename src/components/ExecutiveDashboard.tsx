@@ -9,10 +9,12 @@ import { getPmsProjectStatus, getPmsRiskLevel } from '../utils/projectStatus'
 import { getPmsHighRiskCauses, HIGH_RISK_CAUSE_META, type HighRiskCauseKey } from '../utils/highRiskReasons'
 import { getExecutiveMonitoringAlerts } from '../utils/executiveMonitoringAlerts'
 import NetworkBackdrop from './NetworkBackdrop'
+import pms10ExecutiveWordmark from '../assets/pms10-geospatial-wordmark-on-light.svg'
 import ExecutivePortfolioExplorer, { type ExplorerProject, type ExplorerArea } from './ExecutivePortfolioExplorer'
 import { isProjectEligibleForAggregatePerformance } from '../utils/projectMetricEligibility'
 import '../styles/executiveDashboardExport.css'
 import '../styles/executiveDashboardOriginalPolish.css'
+import '../styles/executiveDashboardFlatWorkspace.css'
 
 type ProjectRecord = Record<string, any>
 
@@ -1335,7 +1337,12 @@ export default function ExecutiveDashboard({
           <div className="exec13-brand">
             <img src="/dilg-logo.png" alt="DILG" />
             <div>
-              <strong>Executive Dashboard</strong>
+              {isDesktopExplorer ? (
+                <strong className="exec-brand-title">
+                  <img src={pms10ExecutiveWordmark} width={78} height={18} alt="PMS10" className="exec-brand-wordmark" />
+                  <span className="exec-brand-title-text">Executive Dashboard</span>
+                </strong>
+              ) : <strong>Executive Dashboard</strong>}
               <span>Viewed {formatAsOfDate()}</span>
             <div className="exec-dashboard-export-action">
               <button

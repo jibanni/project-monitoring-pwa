@@ -1,6 +1,7 @@
 import { getComputedRiskLevelWithDeadline } from './deadlineRisk'
 import { getLatestSubayMonthlyUpdate } from './subayMonthlyUpdate'
 import { isContractExpired } from './projectVariance'
+import { getCurrentRiskSlippageEvidence, HIGH_RISK_SLIPPAGE_THRESHOLD } from './projectRiskSlippage'
 
 export type PmsProjectStatus =
   | 'Under Procurement'
@@ -152,6 +153,13 @@ export function getPmsRiskLevel(project: Record<string, any>): PmsRiskLevel {
   // A lapsed prevailing contract is High Risk even when the latest imported
   // or inspection risk tag was written before the deadline passed.
   if (isContractExpired(project)) return 'High'
+
+  // Official and Actual views must recognize severe current slippage even
+  // if the stored risk tag (or exported slippage column) is inconsistent.
+  if (project.pms10_progress_source === 'onsite' || textValue(project.subaybayan_project_code)) {
+    const slippage = getCurrentRiskSlippageEvidence(project)
+    if (slippage && slippage.value <= HIGH_RISK_SLIPPAGE_THRESHOLD) return 'High'
+  }
 
   // Actual monitoring remains independent from SubayBAYAN monthly history.
   if (project.pms10_progress_source === 'onsite') {

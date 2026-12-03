@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 78 18" width="78" height="18" role="img" aria-labelledby="title" shape-rendering="geometricPrecision">
+  <title id="title">PMS10</title>
+  <!-- Compact optical master: filled outlines, pixel-aligned stems, no scaled strokes. -->
+  <g fill="#0b376c">
+    <path fill-rule="evenodd" d="M0 0H6C10.9 0 13 2.2 13 5.9C13 9.9 10.8 12 6 12H5V18H0ZM5 4V8H6C7.7 8 8.4 7.3 8.4 6S7.7 4 6 4Z"/>
+    <path d="M15 0H21L24.5 11.7L28 0H34V18H29.5V6L26.5 18H22.5L19.5 6V18H15Z"/>
+    <path d="M50 1.5L48.1 5.2C46.3 4.2 44.9 3.8 43 3.8C41.5 3.8 40.7 4.3 40.7 5.2C40.7 6 41.8 6.5 44.3 7.4C48.4 8.8 50 10.1 50 13.1C50 16.3 47.2 18 42.8 18C40.2 18 37.8 17.4 36 16.3V12C38.7 13.4 40.7 14 42.9 14C44.5 14 45.2 13.5 45.2 12.6C45.2 11.7 44.2 11.3 41.9 10.4C37.9 8.9 36 7.6 36 4.7C36 1.7 38.5 0 42.9 0C45.5 0 48 .6 50 1.5Z"/>
+  </g>
+  <g fill="#d39827">
+    <path d="M52 5L57 0H61V18H56V6L52 9Z"/>
+    <path fill-rule="evenodd" d="M70.5 0C66 0 63 3.2 63 7.5C63 11.8 66.8 15 70.5 18C74.2 15 78 11.8 78 7.5C78 3.2 75 0 70.5 0ZM70.5 3.4A4.1 4.1 0 1 0 70.5 11.6A4.1 4.1 0 1 0 70.5 3.4Z"/>
+    <circle cx="70.5" cy="7.5" r="1.4"/>
+  </g>
+</svg>

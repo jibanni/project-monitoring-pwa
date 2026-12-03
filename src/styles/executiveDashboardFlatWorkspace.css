@@ -1,0 +1,190 @@
+/*
+ * Desktop Executive Dashboard — full-bleed workspace, restrained typography.
+ * Keep the existing chart/KPI geometry, selection indicator and moving background.
+ * All styles are scoped to the executive stage and desktop viewport.
+ */
+@media (min-width: 1024px) {
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-shell {
+    padding: 0 !important;
+    font-weight: 400 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-board {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Only the selected program is a capsule. Keep the carousel track,
+     scroll behavior and measured moving indicator intact. */
+  html body #root .pms-dashboard-view-stage.is-executive .exec191-program-switcher {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* The original PMS10 monogram geometry, with navy for a light header. */
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-brand .exec-brand-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 7px;
+    row-gap: 3px;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.15 !important;
+    font-weight: 600 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-brand .exec-brand-wordmark {
+    display: block;
+    width: 78px !important;
+    height: 18px !important;
+    flex: 0 0 78px !important;
+    max-width: 100%;
+    object-fit: contain;
+    margin: 0 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-brand .exec-brand-title-text {
+    color: #0b376c !important;
+    font-size: clamp(13px, .88vw, 16px) !important;
+    font-weight: 600 !important;
+    line-height: 1.15 !important;
+    white-space: nowrap;
+    margin: 0 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-brand > div > span {
+    font-weight: 400 !important;
+    font-size: 12px !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-brand .exec-dashboard-export-action {
+    margin-top: 5px;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec-dashboard-export-button,
+  html body #root .pms-dashboard-view-stage.is-executive .exec-dashboard-export-button span {
+    font-weight: 550 !important;
+  }
+
+  /* Strongest type: meaningful information, not every label. */
+  html body #root .pms-dashboard-view-stage.is-executive .exec23-area-selector :is(.exec23-area-item.active, .exec23-fixed-area-title) {
+    font-weight: 700 !important;
+    text-shadow: none !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec23-area-selector .exec23-area-item:not(.active) {
+    font-weight: 500 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive :is(.exec23-area-subtitle, .exec23-area-scope, .exec2517-fy-label) {
+    font-weight: 450 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec191-program-track > button {
+    font-weight: 500 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive :is(.exec191-program-track > button.active, .exec2517-fy-trigger, .exec2533-fy-menu-footer > button) {
+    font-weight: 600 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive :is(.exec2517-fy-option, .exec2533-fy-menu-footer > span) {
+    font-weight: 450 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec2517-fy-option.is-selected {
+    font-weight: 600 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-summary-card > strong {
+    font-weight: 700 !important;
+    letter-spacing: -.035em !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-summary-card > span {
+    font-weight: 600 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-summary-card > small {
+    font-weight: 400 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive :is(.exec13-panel-heading h2, .exec13-panel > h2, .exec21-nadai-year-label strong) {
+    font-weight: 650 !important;
+    letter-spacing: -.015em !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive :is(.exec13-panel-heading p, .exec21-nadai-year-label span, .exec2516-nadai-coverage span, .exec25-status-share, .exec-insights-freshness) {
+    font-weight: 400 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive :is(.exec25-status-legend-item, .exec25-status-legend-name, .exec18-age-stat, .exec18-age-stat > span, .exec-insights-links button) {
+    font-weight: 500 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive :is(.exec25-status-legend-item strong, .exec18-age-stat strong, .exec2516-nadai-coverage strong, .exec-insights-links button span) {
+    font-weight: 600 !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec25-status-slice-value {
+    font-weight: 650 !important;
+    stroke-width: 1.5px !important;
+  }
+}
+
+/* Leave room for the full title in narrow desktop header columns. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-brand .exec-brand-title {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: 2px;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-brand .exec-brand-wordmark {
+    flex-basis: auto !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 720px) {
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-brand > div > span {
+    margin-top: 2px !important;
+    font-size: 11px !important;
+    line-height: 1.1 !important;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec13-brand .exec-dashboard-export-action {
+    margin-top: 3px;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec-dashboard-export-button {
+    min-height: 22px;
+  }
+
+  html body #root .pms-dashboard-view-stage.is-executive .exec-dashboard-export-button span {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  body:has(#root .pms-dashboard-view-stage.is-executive) > .exec26-portal-backdrop .exec26-attention-modal-header h3 {
+    font-weight: 700 !important;
+  }
+
+  body:has(#root .pms-dashboard-view-stage.is-executive) > .exec26-portal-backdrop :is(.exec26-attention-modal-header span, .exec26-attention-legend-item, .exec26-risk-project-label small) {
+    font-weight: 500 !important;
+  }
+
+  body:has(#root .pms-dashboard-view-stage.is-executive) > .exec26-portal-backdrop :is(.exec26-attention-legend-item strong, .exec26-risk-projects-header strong, .exec26-risk-project-label strong, .exec26-attention-pie-value) {
+    font-weight: 600 !important;
+  }
+}

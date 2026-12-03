@@ -1,6 +1,7 @@
 import { getPmsProjectStatus } from './projectStatus'
-import { getContractExpirationInfo, getProjectSlippageVariance } from './projectVariance'
-import { getLatestSubayMonthlyUpdate, parseMonthlyPercentage } from './subayMonthlyUpdate'
+import { getContractExpirationInfo } from './projectVariance'
+import { getLatestSubayMonthlyUpdate } from './subayMonthlyUpdate'
+import { getCurrentRiskSlippageEvidence, formatRiskSlippageEvidence, HIGH_RISK_SLIPPAGE_THRESHOLD } from './projectRiskSlippage'
 export { parseNumberedSubaySource } from './subayMonthlyUpdate'
 
 export type HighRiskCauseKey = 'expired' | 'criticalStatus' | 'slippage' | 'other'
@@ -18,22 +19,11 @@ export const HIGH_RISK_CAUSE_META: Record<HighRiskCauseKey, { label: string; col
   other: { label: 'Other / Unspecified', color: '#64748b' },
 }
 
-/** In Actual mode, never substitute the imported project's slippage for an inspection. */
-export function getMonitoringSlippage(project: Record<string, any>): number | null {
-  if (project.pms10_progress_source === 'onsite') {
-    const physical = parseMonthlyPercentage(project.physical_accomplishment)
-    const target = parseMonthlyPercentage(project.target_physical_accomplishment)
-    return physical === null || target === null ? null : Math.round((physical - target) * 100) / 100
-  }
-  const latest = getLatestSubayMonthlyUpdate(project)
-  return latest ? latest.slippage : getProjectSlippageVariance(project)
-}
-
+// Compatibility helper for consumers of the numbered current-month evidence.
 export function getHighRiskSlippageEvidence(project: Record<string, any>) {
-  const latest = getLatestSubayMonthlyUpdate(project)
-  if (!latest || !/\bhigh\s*risk\b/i.test(latest.risk)) return []
-  if (latest.slippage === null || latest.slippage > -15) return []
-  return [{ index: latest.index, value: latest.slippage }]
+  const evidence = getCurrentRiskSlippageEvidence(project)
+  if (!evidence || evidence.index === undefined || evidence.value > HIGH_RISK_SLIPPAGE_THRESHOLD) return []
+  return [{ index: evidence.index, value: evidence.value }]
 }
 
 function displayDate(date: string) {
@@ -74,25 +64,13 @@ export function getPmsHighRiskCauses(project: Record<string, any>): HighRiskCaus
     })
   }
 
-  const officialSlippage = getHighRiskSlippageEvidence(project)
-  if (officialSlippage.length) {
-    const worst = Math.min(...officialSlippage.map((item) => item.value))
-    const latestEntry = officialSlippage[0].index
+  const slippage = getCurrentRiskSlippageEvidence(project)
+  if (slippage && slippage.value <= HIGH_RISK_SLIPPAGE_THRESHOLD) {
     reasons.push({
       key: 'slippage',
       label: HIGH_RISK_CAUSE_META.slippage.label,
-      detail: `Latest slippage: ${worst.toFixed(2)} pp · monthly entry ${latestEntry} (SubayBAYAN)`,
+      detail: formatRiskSlippageEvidence(slippage),
     })
-  } else if (!getLatestSubayMonthlyUpdate(project)) {
-    // Only fall back for records without monthly source history.
-    const scalar = getMonitoringSlippage(project)
-    if (scalar !== null && Number.isFinite(scalar) && scalar <= -15) {
-      reasons.push({
-        key: 'slippage',
-        label: HIGH_RISK_CAUSE_META.slippage.label,
-        detail: `Slippage: ${scalar.toFixed(2)} percentage points`,
-      })
-    }
   }
 
   if (reasons.length) return reasons

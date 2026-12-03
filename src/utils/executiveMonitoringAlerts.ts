@@ -1,6 +1,6 @@
-import { getPmsHighRiskCauses, getMonitoringSlippage, type HighRiskCauseKey } from './highRiskReasons'
+import { getPmsHighRiskCauses, type HighRiskCauseKey } from './highRiskReasons'
 import { getPmsProjectStatus, isPmsHighRisk } from './projectStatus'
-import { getLatestSubayMonthlyUpdate } from './subayMonthlyUpdate'
+import { getCurrentRiskSlippageEvidence, formatRiskSlippageEvidence, HIGH_RISK_SLIPPAGE_THRESHOLD } from './projectRiskSlippage'
 
 export type PortfolioAlertKey = HighRiskCauseKey | 'stale'
 
@@ -30,12 +30,12 @@ export function getExecutiveMonitoringAlerts(
   const active = !['Terminated', 'Suspended', 'Cancelled'].includes(status)
   if (!active) return alerts
 
-  const slippage = getMonitoringSlippage(project)
-  if (slippage !== null && slippage <= -15 && !alerts.some(alert => alert.key === 'slippage')) {
+  const slippage = getCurrentRiskSlippageEvidence(project)
+  if (slippage !== null && slippage.value <= HIGH_RISK_SLIPPAGE_THRESHOLD && !alerts.some(alert => alert.key === 'slippage')) {
     alerts.push({
       key: 'slippage',
       label: 'Negative slippage',
-      evidence: `${slippage.toFixed(2)} percentage points${getLatestSubayMonthlyUpdate(project) ? ' · Latest SubayBAYAN report' : ''}`,
+      evidence: formatRiskSlippageEvidence(slippage),
     })
   }
 
