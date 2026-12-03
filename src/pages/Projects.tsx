@@ -714,7 +714,7 @@ export default function Projects() {
         ? latestRiskText === 'ahead' ? 'Ahead' : latestRiskText === 'on schedule' ? 'On schedule' : latestRiskText === 'no risk' ? 'No risk' : !latestRiskText ? 'Risk not recorded' : null
         : null
       const riskDetail = risk === 'High'
-        ? latest?.remarks || getPmsHighRiskCauses(project).map(cause => cause.label === 'Other / Unspecified' ? 'Reason not recorded' : cause.label).join(' · ')
+        ? getPmsHighRiskCauses(project).map(cause => cause.key === 'other' ? latest?.remarks || 'Reason not recorded' : cause.label).join(' · ')
         : null
       return {
         id: project.id,

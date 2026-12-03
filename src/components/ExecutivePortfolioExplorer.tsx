@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import '../styles/executivePortfolioExplorer.css'
 
-export type PortfolioAlertKey = 'expired' | 'slippage' | 'stale'
+import type { PortfolioAlert, PortfolioAlertKey } from '../utils/executiveMonitoringAlerts'
 
 export type ExplorerProject = {
   id: string
@@ -13,7 +13,7 @@ export type ExplorerProject = {
   lgu: string
   year: string
   status: string
-  alerts: { key: PortfolioAlertKey; label: string; evidence: string }[]
+  alerts: PortfolioAlert[]
   inspectionAt?: string
 }
 
@@ -31,6 +31,7 @@ type Props = {
   officialBatchChecked: boolean
   latestScopedRecordAt: string | null
   projects: ExplorerProject[]
+  highRiskCount: number
   areas: ExplorerArea[]
   statusSelection: string | null
   onClearStatus: () => void
@@ -61,6 +62,8 @@ const alertTitles: Record<PortfolioAlertKey, string> = {
   expired: 'Expired contract',
   slippage: 'Negative slippage',
   stale: 'No recent update',
+  criticalStatus: 'Critical status',
+  other: 'Other High Risk',
 }
 
 export default function ExecutivePortfolioExplorer({
@@ -69,6 +72,7 @@ export default function ExecutivePortfolioExplorer({
   officialBatchChecked,
   latestScopedRecordAt,
   projects,
+  highRiskCount,
   areas,
   statusSelection,
   onClearStatus,
@@ -145,7 +149,7 @@ export default function ExecutivePortfolioExplorer({
 
   const alerts = useMemo(() => {
     const seen = new Set<string>()
-    const counts: Record<PortfolioAlertKey, number> = { expired: 0, slippage: 0, stale: 0 }
+    const counts: Record<PortfolioAlertKey, number> = { expired: 0, slippage: 0, stale: 0, criticalStatus: 0, other: 0 }
     for (const project of projects) {
       if (project.alerts.length) seen.add(project.id)
       const keys = new Set(project.alerts.map((item) => item.key))
@@ -206,7 +210,7 @@ export default function ExecutivePortfolioExplorer({
         <nav className="exec-insights-links" aria-label="Dashboard analysis">
           <button type="button" onClick={() => open('search')}>Search Projects</button>
           {areas.length > 1 && <button type="button" onClick={() => open('areas')}>Compare Areas</button>}
-          <button type="button" onClick={() => open('alerts')}>
+          <button type="button" title="High Risk projects plus additional monitoring concerns" onClick={() => open('alerts')}>
             Monitoring Alerts <span aria-label={NUMBER.format(alerts.unique) + ' projects with alerts'}>{NUMBER.format(alerts.unique)}</span>
           </button>
         </nav>
@@ -246,7 +250,7 @@ export default function ExecutivePortfolioExplorer({
 
             {mode === 'alerts' && (
               <nav className="exec-insights-subnav" aria-label="Alert types">
-                {([{key:'all',label:'All concerns'}, {key:'expired',label:'Expired contracts'}, {key:'slippage',label:'Negative slippage'}, {key:'stale',label:'No recent update'}] as const)
+                {([{key:'all',label:'All concerns'}, {key:'expired',label:'Expired contracts'}, {key:'slippage',label:'Negative slippage'}, {key:'criticalStatus',label:'Critical status'}, {key:'other',label:'Other High Risk'}, {key:'stale',label:'No recent update'}] as const)
                   .map((item) => <button
                     key={item.key}
                     type="button"
@@ -283,7 +287,7 @@ export default function ExecutivePortfolioExplorer({
               <>
                 <p className="exec-insights-results-count">
                   {NUMBER.format(scopeProjects.length)} {mode === 'alerts' ? 'projects with selected concerns' : 'matching projects'}
-                  {mode === 'alerts' && <span> · Alerts may overlap. Date-based checks use the current date.</span>}
+                  {mode === 'alerts' && <span> · {alertKey === 'all' && !query.trim() ? `Includes ${NUMBER.format(highRiskCount)} High Risk projects. ` : ''}Counts are unique projects; reasons may overlap.</span>}
                 </p>
                 <div className="exec-insights-table-scroll">
                   <table className="exec-insights-table">
@@ -328,7 +332,7 @@ export default function ExecutivePortfolioExplorer({
                   Show more projects ({NUMBER.format(scopeProjects.length - visible)} remaining)
                 </button>}
                 {mode === 'alerts' && <p className="exec-insights-footnote">
-                  Expired contracts exclude completed projects. Negative slippage requires a documented variance of at least −15 percentage points. “No recent update” means no PMS record modification within 30 days for Official or no inspection within 30 days for Actual On-Site; it does not prove a portal record is outdated.
+                  Every expired prevailing contract on a non-completed project is High Risk. Negative slippage requires a documented variance of at least 15 percentage points behind target. “No recent update” means no PMS record modification within 30 days for Official or no inspection within 30 days for Actual On-Site; it does not prove a portal record is outdated.
                 </p>}
               </>
             )}

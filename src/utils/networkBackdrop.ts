@@ -1,4 +1,4 @@
-export type NetworkBackdropVariant = 'sidebar' | 'splash'
+export type NetworkBackdropVariant = 'sidebar' | 'splash' | 'executive'
 
 type Particle = {
   x: number
@@ -13,15 +13,15 @@ const FPS = 30
 const FRAME_INTERVAL = 1000 / FPS
 
 function particleCount(width: number, height: number, variant: NetworkBackdropVariant) {
-  const density = variant === 'sidebar' ? 9_500 : 22_000
+  const density = variant === 'sidebar' ? 9_500 : variant === 'executive' ? 16_500 : 22_000
   const min = variant === 'sidebar' ? 10 : 32
-  const max = variant === 'sidebar' ? 38 : 88
+  const max = variant === 'sidebar' ? 38 : variant === 'executive' ? 96 : 88
   return Math.max(min, Math.min(max, Math.round(width * height / density)))
 }
 
-function createParticle(width: number, height: number, index: number): Particle {
+function createParticle(width: number, height: number, index: number, variant: NetworkBackdropVariant): Particle {
   const angle = Math.random() * Math.PI * 2
-  const speed = 7 + Math.random() * 9
+  const speed = variant === 'executive' ? 4 + Math.random() * 6 : 7 + Math.random() * 9
   return {
     x: Math.random() * width,
     y: Math.random() * height,
@@ -39,6 +39,7 @@ export function startNetworkBackdrop(canvas: HTMLCanvasElement, variant: Network
 
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
   const isSidebar = variant === 'sidebar'
+  const isExecutive = variant === 'executive'
   let width = 0
   let height = 0
   let ratio = 1
@@ -46,12 +47,14 @@ export function startNetworkBackdrop(canvas: HTMLCanvasElement, variant: Network
   let frameId: number | null = null
   let lastDraw: number | null = null
   let disposed = false
+  let motionTime = 0
 
   function draw(deltaSeconds = 0) {
     if (!ctx || width <= 0 || height <= 0) return
 
     ctx.clearRect(0, 0, width, height)
-    const radius = isSidebar ? Math.min(138, Math.max(94, width * .53)) : 166
+    const radius = isSidebar ? Math.min(138, Math.max(94, width * .53)) : isExecutive ? 216 : 166
+    motionTime += deltaSeconds
 
     // Drift at a consistent physical speed. Bounce instead of wrapping
     // across the canvas so connected lines never jump across the screen.
@@ -69,7 +72,7 @@ export function startNetworkBackdrop(canvas: HTMLCanvasElement, variant: Network
     }
 
     ctx.lineWidth = .8
-    ctx.strokeStyle = '#96c4f2'
+    ctx.strokeStyle = isExecutive ? '#376caa' : '#96c4f2'
     const radiusSquared = radius * radius
     for (let i = 0; i < particles.length; i++) {
       const first = particles[i]
@@ -80,7 +83,7 @@ export function startNetworkBackdrop(canvas: HTMLCanvasElement, variant: Network
         const distanceSquared = dx * dx + dy * dy
         if (distanceSquared >= radiusSquared) continue
         const closeness = 1 - Math.sqrt(distanceSquared) / radius
-        ctx.globalAlpha = (isSidebar ? .27 : .3) * closeness
+        ctx.globalAlpha = (isSidebar ? .27 : isExecutive ? .26 : .3) * closeness
         ctx.beginPath()
         ctx.moveTo(first.x, first.y)
         ctx.lineTo(second.x, second.y)
@@ -89,8 +92,12 @@ export function startNetworkBackdrop(canvas: HTMLCanvasElement, variant: Network
     }
 
     for (const dot of particles) {
-      ctx.globalAlpha = dot.accent ? .53 : .46
-      ctx.fillStyle = dot.accent ? '#efbf69' : '#a9d3fb'
+      ctx.globalAlpha = isExecutive
+        ? dot.accent ? .34 + .09 * Math.sin(motionTime * .65 + dot.x * .015) : .28
+        : dot.accent ? .53 : .46
+      ctx.fillStyle = isExecutive
+        ? dot.accent ? '#c78a13' : '#477bb5'
+        : dot.accent ? '#efbf69' : '#a9d3fb'
       ctx.beginPath()
       ctx.arc(dot.x, dot.y, dot.radius, 0, Math.PI * 2)
       ctx.fill()
@@ -159,7 +166,7 @@ export function startNetworkBackdrop(canvas: HTMLCanvasElement, variant: Network
 
     const count = particleCount(width, height, variant)
     if (particles.length > count) particles.length = count
-    while (particles.length < count) particles.push(createParticle(width, height, particles.length))
+    while (particles.length < count) particles.push(createParticle(width, height, particles.length, variant))
     draw()
     syncAnimation()
   }

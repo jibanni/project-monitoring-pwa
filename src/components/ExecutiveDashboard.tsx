@@ -6,9 +6,9 @@ import { supabase } from '../lib/supabase'
 import { getCanonicalProjectProvinceOrHuc } from '../data/region10Directory'
 import type { ReportingScope } from '../utils/reportingAor'
 import { getPmsProjectStatus, getPmsRiskLevel } from '../utils/projectStatus'
-import { getLatestSubayMonthlyUpdate } from '../utils/subayMonthlyUpdate'
 import { getPmsHighRiskCauses, HIGH_RISK_CAUSE_META, type HighRiskCauseKey } from '../utils/highRiskReasons'
-import { getContractExpirationInfo, getProjectSlippageVariance } from '../utils/projectVariance'
+import { getExecutiveMonitoringAlerts } from '../utils/executiveMonitoringAlerts'
+import NetworkBackdrop from './NetworkBackdrop'
 import ExecutivePortfolioExplorer, { type ExplorerProject, type ExplorerArea } from './ExecutivePortfolioExplorer'
 import { isProjectEligibleForAggregatePerformance } from '../utils/projectMetricEligibility'
 import '../styles/executiveDashboardExport.css'
@@ -976,50 +976,9 @@ export default function ExecutiveDashboard({
   // engineer observations in search, status drill-downs or alerts.
   const explorerProjects = useMemo<ExplorerProject[]>(() => {
     const now = Date.now()
-    const staleAfterMs = 30 * 24 * 60 * 60 * 1000
     return scopedProjects.map((project) => {
       const status = statusName(project)
-      const active = !['Completed', 'Terminated', 'Suspended / Cancelled'].includes(status)
-      const alerts: ExplorerProject['alerts'] = []
-
-      if (active && getContractExpirationInfo(project).isExpired) {
-        const expiry = getContractExpirationInfo(project)
-        alerts.push({
-          key: 'expired',
-          label: 'Expired contract',
-          evidence: expiry.officialExpirationDate
-            ? `Contract expiry: ${expiry.officialExpirationDate}`
-            : 'Contract expiry recorded as passed',
-        })
-      }
-
-      if (active) {
-        const latest = dataSource === 'official' ? getLatestSubayMonthlyUpdate(project) : null
-        const value = latest ? latest.slippage : getProjectSlippageVariance(project)
-        if (value !== null && Number.isFinite(value) && value <= -15) {
-          alerts.push({
-            key: 'slippage',
-            label: 'Negative slippage',
-            evidence: `${value.toFixed(2)} percentage points${latest ? ' · Latest SubayBAYAN report' : ''}`,
-          })
-        }
-      }
-
-      if (active) {
-        const sourceDate = dataSource === 'official'
-          ? textValue(project.updated_at)
-          : textValue(project.last_inspection_date)
-        const sourceTime = sourceDate ? new Date(sourceDate).getTime() : 0
-        if (!Number.isFinite(sourceTime) || sourceTime === 0 || now - sourceTime > staleAfterMs) {
-          alerts.push({
-            key: 'stale',
-            label: 'No recent update',
-            evidence: dataSource === 'official'
-              ? sourceDate ? `Last PMS record modification: ${sourceDate.slice(0, 10)}` : 'PMS modification date unavailable'
-              : sourceDate ? `Last field inspection: ${sourceDate.slice(0, 10)}` : 'No field inspection date recorded',
-          })
-        }
-      }
+      const alerts = getExecutiveMonitoringAlerts(project, dataSource, now)
 
       return {
         id: textValue(project.id),
@@ -1488,6 +1447,7 @@ export default function ExecutiveDashboard({
           onPointerCancel={() => { swipeStartX.current = null }}
           onKeyDown={(event) => handleKeyboard(event.key)}
         >
+          {isDesktopExplorer && <NetworkBackdrop variant="executive" />}
           <div className="exec19-filter-row exec193-filter-stack">
             <nav className="exec19-program-slider exec191-program-switcher" aria-label="Programs">
               <div
@@ -1661,6 +1621,7 @@ export default function ExecutiveDashboard({
                     officialBatchChecked={officialImportChecked}
                     latestScopedRecordAt={latestScopedRecordAt}
                     projects={explorerProjects}
+                    highRiskCount={highRiskProjects.length}
                     areas={explorerAreaRows}
                     statusSelection={selectedExplorerStatus}
                     onClearStatus={clearExplorerStatus}

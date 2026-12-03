@@ -98,6 +98,9 @@ function parseDate(value: unknown): Date | null {
   const date = new Date(`${normalized}T00:00:00`)
 
   if (Number.isNaN(date.getTime())) return null
+  // Reject invalid calendar dates instead of allowing Date to roll them over.
+  const localDate = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+  if (localDate !== normalized) return null
 
   return date
 }
@@ -190,7 +193,8 @@ export function getContractExpirationInfo(
     A valid revised expiration date supersedes the original expiration date,
     even when a legacy/imported record has a missing or stale modification flag.
   */
-  const officialExpirationDate = revisedExpirationDate || originalExpirationDate
+  const validRevisedDate = parseDate(revisedExpirationDate)
+  const officialExpirationDate = validRevisedDate ? revisedExpirationDate : parseDate(originalExpirationDate) ? originalExpirationDate : null
 
   const officialDate = parseDate(officialExpirationDate)
   const reference = parseDate(referenceDate) || todayDateOnly()
@@ -206,7 +210,7 @@ export function getContractExpirationInfo(
     warningMessage: isExpired
       ? 'The contract period of this project has already expired.'
       : '',
-    sourceLabel: revisedExpirationDate
+    sourceLabel: validRevisedDate
       ? 'Revised contract expiration date'
       : 'Original contract expiration date',
   }

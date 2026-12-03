@@ -1,6 +1,6 @@
 import { getPmsProjectStatus } from './projectStatus'
 import { getContractExpirationInfo, getProjectSlippageVariance } from './projectVariance'
-import { getLatestSubayMonthlyUpdate } from './subayMonthlyUpdate'
+import { getLatestSubayMonthlyUpdate, parseMonthlyPercentage } from './subayMonthlyUpdate'
 export { parseNumberedSubaySource } from './subayMonthlyUpdate'
 
 export type HighRiskCauseKey = 'expired' | 'criticalStatus' | 'slippage' | 'other'
@@ -16,6 +16,17 @@ export const HIGH_RISK_CAUSE_META: Record<HighRiskCauseKey, { label: string; col
   criticalStatus: { label: 'Suspended / Cancelled / Terminated', color: '#991b1b' },
   slippage: { label: 'Negative Slippage (≥ 15 pp)', color: '#e87912' },
   other: { label: 'Other / Unspecified', color: '#64748b' },
+}
+
+/** In Actual mode, never substitute the imported project's slippage for an inspection. */
+export function getMonitoringSlippage(project: Record<string, any>): number | null {
+  if (project.pms10_progress_source === 'onsite') {
+    const physical = parseMonthlyPercentage(project.physical_accomplishment)
+    const target = parseMonthlyPercentage(project.target_physical_accomplishment)
+    return physical === null || target === null ? null : Math.round((physical - target) * 100) / 100
+  }
+  const latest = getLatestSubayMonthlyUpdate(project)
+  return latest ? latest.slippage : getProjectSlippageVariance(project)
 }
 
 export function getHighRiskSlippageEvidence(project: Record<string, any>) {
@@ -74,8 +85,8 @@ export function getPmsHighRiskCauses(project: Record<string, any>): HighRiskCaus
     })
   } else if (!getLatestSubayMonthlyUpdate(project)) {
     // Only fall back for records without monthly source history.
-    const scalar = getProjectSlippageVariance(project)
-    if (Number.isFinite(scalar) && scalar <= -15) {
+    const scalar = getMonitoringSlippage(project)
+    if (scalar !== null && Number.isFinite(scalar) && scalar <= -15) {
       reasons.push({
         key: 'slippage',
         label: HIGH_RISK_CAUSE_META.slippage.label,

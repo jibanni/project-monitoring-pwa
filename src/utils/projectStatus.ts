@@ -1,5 +1,6 @@
 import { getComputedRiskLevelWithDeadline } from './deadlineRisk'
 import { getLatestSubayMonthlyUpdate } from './subayMonthlyUpdate'
+import { isContractExpired } from './projectVariance'
 
 export type PmsProjectStatus =
   | 'Under Procurement'
@@ -147,6 +148,10 @@ export function getPmsRiskLevel(project: Record<string, any>): PmsRiskLevel {
   if (status === 'Completed' || physical >= 100) {
     return 'None'
   }
+
+  // A lapsed prevailing contract is High Risk even when the latest imported
+  // or inspection risk tag was written before the deadline passed.
+  if (isContractExpired(project)) return 'High'
 
   // Actual monitoring remains independent from SubayBAYAN monthly history.
   if (project.pms10_progress_source === 'onsite') {

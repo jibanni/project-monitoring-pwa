@@ -136,6 +136,21 @@ test('particles drift, connect, resize, respect reduced motion and clean up', as
     assert.equal(windowEvents.size, 0)
     assert.equal(motionCallback, undefined)
     assert.equal(observerDisconnected, true)
+    bounds = { width: 1800, height: 800 }
+    const cleanExecutive = startNetworkBackdrop(canvas, 'executive')
+    assert.equal(canvas.width, 2250)
+    assert.ok(points.length >= 32 && points.length <= 96)
+    assert.ok(edges > 0)
+    assert.equal(ctx.strokeStyle, '#376caa', 'navy lines contrast against the pale dashboard')
+    tick(0)
+    const executiveStart = points.map(p => [...p])
+    tick(34)
+    assert.notDeepEqual(points, executiveStart)
+    document.hidden = true
+    documentEvents.get('visibilitychange')()
+    assert.equal(frames.size, 0)
+    cleanExecutive()
+    assert.equal(documentEvents.size, 0)
   } finally {
     Math.random = savedRandom
     delete globalThis.window

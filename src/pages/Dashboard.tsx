@@ -27,6 +27,7 @@ import {
   getPmsRiskLevel,
 } from '../utils/projectStatus'
 import { getOfficialProjectCost } from '../utils/projectVariance'
+import { getPmsHighRiskCauses } from '../utils/highRiskReasons'
 import { isProjectEligibleForAggregatePerformance } from '../utils/projectMetricEligibility'
 import { buildProgramFilterOptions, normalizeFundingProgramName } from '../utils/program'
 import MultiSelectFilter from '../components/MultiSelectFilter'
@@ -426,89 +427,12 @@ function projectMatchesDesktopStatus(project: ProjectRecord, statusName: string)
 
 type DetailedHighRiskReasonKey = 'expired' | 'critical-status' | 'slippage'
 
-function detailedRiskNumber(value: unknown) {
-  if (value === null || value === undefined || value === '') return null
-
-  const parsed = Number(String(value).replace(/,/g, '').replace(/%/g, '').trim())
-  return Number.isFinite(parsed) ? parsed : null
-}
-
-function detailedProjectIsComplete(project: ProjectRecord) {
-  const status = getStatus(project)
-  return status === 'Completed' || getPhysicalProgress(project) >= 100
-}
-
-function detailedProjectSlippage(project: ProjectRecord) {
-  const importedCandidates = [
-    project.slippage,
-    project.variance,
-    project.physical_variance,
-    project.schedule_variance,
-  ]
-
-  for (const candidate of importedCandidates) {
-    const parsed = detailedRiskNumber(candidate)
-    if (parsed !== null) return parsed
-  }
-
-  const target = detailedRiskNumber(
-    project.target_physical_accomplishment ??
-      project.target_physical ??
-      project.planned_physical_accomplishment,
-  )
-
-  if (target === null) return null
-  return getPhysicalProgress(project) - target
-}
-
-function detailedContractDeadline(project: ProjectRecord) {
-  const candidates = [
-    project.revised_completion_date,
-    project.extended_completion_date,
-    project.contract_completion_date,
-    project.contract_expiry_date,
-  ]
-
-  for (const candidate of candidates) {
-    const text = safeText(candidate, '')
-    if (!text) continue
-
-    const date = new Date(text)
-    if (!Number.isNaN(date.getTime())) return date
-  }
-
-  return null
-}
-
-function getDetailedHighRiskReasons(
-  project: ProjectRecord,
-  referenceDate = new Date(),
-): DetailedHighRiskReasonKey[] {
-  if (detailedProjectIsComplete(project)) return []
-
-  const reasons: DetailedHighRiskReasonKey[] = []
-  const status = getStatus(project)
-
-  if (status === 'Suspended' || status === 'Cancelled') {
-    reasons.push('critical-status')
-  }
-
-  const slippage = detailedProjectSlippage(project)
-  if (slippage !== null && slippage <= -15) {
-    reasons.push('slippage')
-  }
-
-  const deadline = detailedContractDeadline(project)
-  if (deadline) {
-    const deadlineEnd = new Date(deadline)
-    deadlineEnd.setHours(23, 59, 59, 999)
-
-    if (deadlineEnd.getTime() < referenceDate.getTime()) {
-      reasons.push('expired')
-    }
-  }
-
-  return reasons
+function getDetailedHighRiskReasons(project: ProjectRecord): DetailedHighRiskReasonKey[] {
+  return getPmsHighRiskCauses(project).flatMap((cause) => {
+    if (cause.key === 'other') return []
+    if (cause.key === 'criticalStatus') return ['critical-status']
+    return [cause.key]
+  })
 }
 
 function getRiskColor(riskLevel: unknown, fallbackIndex = 0) {
@@ -1166,7 +1090,7 @@ export default function Dashboard() {
       },
       {
         key: 'critical-status' as const,
-        name: 'Suspended / Cancelled',
+        name: 'Suspended / Cancelled / Terminated',
         count: highRiskProjects.filter((project) =>
           getDetailedHighRiskReasons(project).includes('critical-status'),
         ).length,
