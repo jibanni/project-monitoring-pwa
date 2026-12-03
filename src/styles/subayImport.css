@@ -552,3 +552,13 @@
   .subay-autosync-file dd { margin: 0; color: #0f172a; font-weight: 800; font-variant-numeric: tabular-nums; }
   .subay-autosync-error, .subay-autosync-errors { color: #991b1b !important; font-size: 0.85rem; line-height: 1.6; }
 }
+
+@media (min-width: 1024px) {
+  .subay-import-summary-grid.smart-summary { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .subay-import-action-pill.unchanged { background: #e5e7eb; color: #374151; }
+  .subay-smart-field-changes { margin-top: 8px; min-width: 170px; max-width: 260px; white-space: normal; }
+  .subay-smart-field-changes summary { cursor: pointer; font-weight: 700; color: #174b87; }
+  .subay-smart-field-changes div { margin-top: 7px; border-top: 1px solid #e2e8f0; padding-top: 7px; overflow-wrap: anywhere; }
+  .subay-smart-field-changes strong { text-transform: capitalize; }
+  .subay-smart-result { margin-top: 14px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+}

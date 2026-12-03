@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -6,6 +6,10 @@ import { refreshSharedProjects } from '../lib/projectDataCache'
 import { useAuth } from '../context/AuthContext'
 import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import SubayAutoSyncPilot from '../components/SubayAutoSyncPilot'
+import { validateAutoSyncPair } from '../services/subayAutoSyncValidation'
+import type { AutoSyncInput } from '../services/subayAutoSyncValidation'
+import { compareOfficialPayload, changedOfficialPayload } from '../services/subaySmartImport'
+import type { OfficialFieldChange } from '../services/subaySmartImport'
 import {
   createProjectFingerprint,
   getSubayProjectFingerprint,
@@ -32,9 +36,10 @@ type ExistingProject = {
   financial_accomplishment?: number | string | null
   revised_project_cost?: number | string | null
   has_contract_modification?: boolean | string | null
-}
+  updated_at?: string | null
+} & Record<string, unknown>
 
-type PreviewAction = 'create' | 'update_by_code' | 'link_manual' | 'reconcile_code' | 'invalid'
+type PreviewAction = 'create' | 'update_by_code' | 'link_manual' | 'reconcile_code' | 'unchanged' | 'invalid'
 
 type PreviewRow = {
   record: SubayImportRecord
@@ -51,6 +56,8 @@ type PreviewRow = {
   existingProjectStatus?: string | null
   existingProjectPhysical?: number | string | null
   issue?: string
+  changes?: OfficialFieldChange[]
+  expectedUpdatedAt?: string | null
 }
 
 type ImportResult = {
@@ -59,6 +66,10 @@ type ImportResult = {
   linked: number
   skipped: number
   errors: string[]
+  unchanged?: number
+  smartChanges?: { projectCode: string; action: 'created' | 'updated'; changes?: OfficialFieldChange[] }[]
+  smartFiles?: string[]
+  smartBatchIds?: string[]
 }
 
 function textValue(value: unknown) {
@@ -79,6 +90,7 @@ function getCanonicalSglgifCode(value: unknown) {
 
 function getStatusClass(action: PreviewAction) {
   if (action === 'create') return 'create'
+  if (action === 'unchanged') return 'unchanged'
   if (action === 'update_by_code') return 'update'
   if (action === 'link_manual' || action === 'reconcile_code') return 'link'
   return 'invalid'
@@ -325,6 +337,70 @@ function buildPreviewRows(records: SubayImportRecord[], existingProjects: Existi
   })
 }
 
+
+// Smart Import deliberately leaves any identity changes to the existing manual
+// importer. Match exact official codes and write only an approved field diff.
+function buildSmartPreviewRows(records: SubayImportRecord[], projects: ExistingProject[]): PreviewRow[] {
+  const byId = new Map(projects.map(project => [project.id, project]))
+  const codeCounts = new Map<string, number>()
+  for (const project of projects) {
+    const code = getProjectCode(project)
+    if (code) codeCounts.set(code, (codeCounts.get(code) || 0) + 1)
+  }
+  const rows = buildPreviewRows(records, projects)
+  const claims = new Map<string, number>()
+  for (const row of rows) if (row.projectId) claims.set(row.projectId, (claims.get(row.projectId) || 0) + 1)
+
+  return rows.map(row => {
+    if (row.action === 'invalid') return row
+    const existing = row.projectId ? byId.get(row.projectId) : undefined
+    const block = (issue: string): PreviewRow => ({ ...row, action: 'invalid', actionLabel: 'Manual Review', issue })
+    if (row.action === 'link_manual' || row.action === 'reconcile_code') {
+      return block('Project identity needs review. Use the existing single-file importer to link or reconcile this project.')
+    }
+    if ((codeCounts.get(row.record.projectCode.trim().toUpperCase()) || 0) > 1 ||
+        (row.projectId && (claims.get(row.projectId) || 0) > 1)) {
+      return block('Duplicate existing project code or multiple source rows claim this project. No automatic update.')
+    }
+    if (row.action === 'create') return row
+    if (!existing || getProjectCode(existing) !== row.record.projectCode.trim().toUpperCase()) {
+      return block('Exact existing official code could not be verified.')
+    }
+    if (existing.updated_at === undefined) throw new Error('Missing project version for Smart Import.')
+    const changes = compareOfficialPayload(existing, projectPayloadFromSubayRecord(row.record))
+    return {
+      ...row,
+      action: changes.length ? 'update_by_code' : 'unchanged',
+      actionLabel: changes.length ? `Update ${changes.length} field${changes.length === 1 ? '' : 's'}` : 'Unchanged',
+      changes,
+      expectedUpdatedAt: existing.updated_at,
+    }
+  })
+}
+
+function smartPreviewSignature(rows: PreviewRow[]) {
+  return JSON.stringify(rows.map(row => [row.record.projectCode, row.projectId, row.action, row.expectedUpdatedAt, row.changes, row.issue]))
+}
+
+function downloadSmartChanges(result: ImportResult) {
+  const data = {
+    generatedAt: new Date().toISOString(),
+    sourceFiles: result.smartFiles,
+    sourceArchiveBatchIds: result.smartBatchIds,
+    summary: { created: result.created, updated: result.updated, unchanged: result.unchanged, skipped: result.skipped },
+    appliedChanges: result.smartChanges,
+    errors: result.errors,
+  }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `PMS10-smart-import-${new Date().toISOString().replace(/[:.]/g, '-')}.json`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export default function SubayImport() {
   const navigate = useNavigate()
   const isDesktop = useDesktopViewport()
@@ -341,6 +417,8 @@ export default function SubayImport() {
   const [importing, setImporting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
+  const [smartInputs, setSmartInputs] = useState<AutoSyncInput[] | null>(null)
+  const [smartPanelKey, setSmartPanelKey] = useState(0)
   const [importResult, setImportResult] = useState<ImportResult | null>(null)
 
   const stats = useMemo(() => {
@@ -350,21 +428,24 @@ export default function SubayImport() {
       update: previewRows.filter((row) => row.action === 'update_by_code').length,
       link: previewRows.filter((row) => row.action === 'link_manual' || row.action === 'reconcile_code').length,
       invalid: previewRows.filter((row) => row.action === 'invalid').length,
-      importable: previewRows.filter((row) => row.action !== 'invalid').length,
+      unchanged: previewRows.filter((row) => row.action === 'unchanged').length,
+      importable: previewRows.filter((row) => row.action !== 'invalid' && row.action !== 'unchanged').length,
     }
   }, [previewRows])
 
-  async function fetchExistingProjects() {
+  async function fetchExistingProjects(smart = false) {
     const projects: ExistingProject[] = []
     const pageSize = 500
+    const fields = 'id, project_name, funding_year, funding_source, province, municipality, subaybayan_project_code, status, physical_accomplishment, budget, disbursement_amount, financial_accomplishment, revised_project_cost, has_contract_modification'
+    const smartFields = ', description, project_type, implementing_office, contractor, barangay, risk_level, updated_at, subay_source_slippage_raw, subay_source_risk_details_raw, subay_source_remarks_raw, reverted_funds, nadai_date, start_date, target_completion_date, contract_expiration_date, target_physical_accomplishment, target_physical_as_of, target_physical_source'
     for (let from = 0; ; from += pageSize) {
       const { data, error } = await supabase
         .from('projects')
-        .select('id, project_name, funding_year, funding_source, province, municipality, subaybayan_project_code, status, physical_accomplishment, budget, disbursement_amount, financial_accomplishment, revised_project_cost, has_contract_modification')
+        .select(smart ? fields + smartFields : fields)
         .order('id', { ascending: true })
         .range(from, from + pageSize - 1)
       if (error) throw error
-      const page = (data || []) as ExistingProject[]
+      const page = (data || []) as unknown as ExistingProject[]
       projects.push(...page)
       if (page.length < pageSize) break
     }
@@ -373,6 +454,8 @@ export default function SubayImport() {
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
+    setSmartInputs(null)
+    setSmartPanelKey(key => key + 1)
 
     setErrorMessage('')
     setSuccessMessage('')
@@ -422,14 +505,44 @@ export default function SubayImport() {
     }
   }
 
+  async function handleSmartPrepare(inputs: AutoSyncInput[]): Promise<boolean> {
+    if (!isAdmin || !isDesktop || loading || importing) return false
+    setErrorMessage('')
+    setSuccessMessage('')
+    setLoading(true)
+    try {
+      const validation = validateAutoSyncPair(inputs)
+      if (validation.errors.length) throw new Error(validation.errors.join(' '))
+      const rows = buildSmartPreviewRows(inputs.flatMap(input => input.parsed.records), await fetchExistingProjects(true))
+      setSmartInputs(inputs)
+      setFileName(inputs.map(input => input.name).join(' + '))
+      setPreviewRows(rows)
+      setSourceRows(inputs.flatMap(input => input.parsed.sourceRows))
+      setIssues(inputs.flatMap(input => input.parsed.issues))
+      setDetectedSheets(inputs.flatMap(input => input.parsed.detectedSheets))
+      setImportResult(null)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      setSuccessMessage('Combined Smart Import review prepared. Review the official changes and counts below. No records were written.')
+      return true
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Unable to prepare Smart Import. No project records were changed.')
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }
+
   async function handleConfirmImport() {
+    if (!isAdmin || loading || importing || (smartInputs && (!isDesktop || importResult))) return
     if (stats.importable === 0 && sourceRows.length === 0) {
       setErrorMessage('There are no valid project rows or source rows to keep.')
       return
     }
 
     const confirmed = window.confirm(
-      'Proceed with the project masterlist import? PMS10 will first keep a read-only copy of every genuine project row, including columns it does not currently use. Spreadsheet headers, logo/caption rows, and decorative rows are ignored. Existing project master data with the same import code will be updated. SubayBAYAN values supersede the official project master data. Engineer/field observations remain preserved in the inspection history.',
+      smartInputs
+        ? `Approve Smart Import for these exact files?\n${smartInputs.map(input => input.name).join('\n')}\n\n${stats.create} new, ${stats.update} changed, ${stats.unchanged} unchanged, ${stats.invalid} blocked. ${sourceRows.length} source rows will be archived. Confirm that both extracts and batch totals are complete and current. Unchanged and blocked projects will not be modified. Inspections and field observations will be preserved.`
+        : 'Proceed with the project masterlist import? PMS10 will first keep a read-only copy of every genuine project row, including columns it does not currently use. Spreadsheet headers, logo/caption rows, and decorative rows are ignored. Existing project master data with the same import code will be updated. SubayBAYAN values supersede the official project master data. Engineer/field observations remain preserved in the inspection history.',
     )
 
     if (!confirmed) return
@@ -448,6 +561,22 @@ export default function SubayImport() {
     setImporting(true)
     setErrorMessage('')
     setSuccessMessage('')
+
+    if (smartInputs) {
+      try {
+        const latest = buildSmartPreviewRows(smartInputs.flatMap(input => input.parsed.records), await fetchExistingProjects(true))
+        if (smartPreviewSignature(latest) !== smartPreviewSignature(previewRows)) {
+          setPreviewRows(latest)
+          setErrorMessage('PMS10 data changed since your review. Review the refreshed changes and confirm again. Nothing has been archived or updated.')
+          setImporting(false)
+          return
+        }
+      } catch (error) {
+        setImporting(false)
+        setErrorMessage(error instanceof Error ? error.message : 'Unable to recheck the reviewed projects. No import was performed.')
+        return
+      }
+    }
 
     // Stop before archiving or updating records if the database migration
     // is missing. Otherwise each project update would fail on reverted_funds.
@@ -471,40 +600,42 @@ export default function SubayImport() {
     }
 
     const sourceRowsToKeep = sourceRows
-    let sourceBatchId = ''
+    const sourceBatchIds: string[] = []
 
     try {
-      const { data: batch, error: batchError } = await supabase
-        .from('subay_import_batches')
-        .insert({
-          source_file_name: fileName || 'SubayBAYAN extract',
-          imported_by: auth?.user?.id || null,
-          expected_row_count: sourceRowsToKeep.length,
-        })
-        .select('id')
-        .single()
+      const sources = smartInputs
+        ? smartInputs.map(input => ({ name: input.name, rows: input.parsed.sourceRows }))
+        : [{ name: fileName || 'SubayBAYAN extract', rows: sourceRowsToKeep }]
+      for (const source of sources) {
+        const { data: batch, error: batchError } = await supabase
+          .from('subay_import_batches')
+          .insert({
+            source_file_name: source.name,
+            imported_by: auth?.user?.id || null,
+            expected_row_count: source.rows.length,
+          })
+          .select('id')
+          .single()
 
-      if (batchError || !batch?.id) {
-        throw batchError || new Error('Unable to create the source archive batch.')
-      }
+        if (batchError || !batch?.id) throw batchError || new Error('Unable to create the source archive batch.')
+        sourceBatchIds.push(batch.id)
 
-      sourceBatchId = batch.id
+        for (let offset = 0; offset < source.rows.length; offset += 100) {
+          const chunk = source.rows.slice(offset, offset + 100).map((row) => ({
+            batch_id: batch.id,
+            project_code: row.projectCode,
+            source_format: row.sourceFormat,
+            source_format_label: row.sourceFormatLabel,
+            source_sheet_name: row.sheetName,
+            source_row_number: row.rowNumber,
+            source_data: row.sourceData,
+          }))
+          const { error: archiveError } = await supabase
+            .from('subay_import_source_rows')
+            .insert(chunk)
 
-      for (let offset = 0; offset < sourceRowsToKeep.length; offset += 100) {
-        const chunk = sourceRowsToKeep.slice(offset, offset + 100).map((row) => ({
-          batch_id: sourceBatchId,
-          project_code: row.projectCode,
-          source_format: row.sourceFormat,
-          source_format_label: row.sourceFormatLabel,
-          source_sheet_name: row.sheetName,
-          source_row_number: row.rowNumber,
-          source_data: row.sourceData,
-        }))
-        const { error: archiveError } = await supabase
-          .from('subay_import_source_rows')
-          .insert(chunk)
-
-        if (archiveError) throw archiveError
+          if (archiveError) throw archiveError
+        }
       }
     } catch (error: any) {
       setImporting(false)
@@ -520,9 +651,14 @@ export default function SubayImport() {
       linked: 0,
       skipped: 0,
       errors: [],
+      ...(smartInputs ? { unchanged: 0, smartChanges: [], smartFiles: smartInputs.map(input => input.name), smartBatchIds: sourceBatchIds } : {}),
     }
 
     for (const row of previewRows) {
+      if (row.action === 'unchanged') {
+        result.unchanged = (result.unchanged || 0) + 1
+        continue
+      }
       if (row.action === 'invalid') {
         result.skipped += 1
         continue
@@ -542,6 +678,20 @@ export default function SubayImport() {
           const { error } = await supabase.from('projects').insert(payload)
           if (error) throw error
           result.created += 1
+          result.smartChanges?.push({ projectCode: row.record.projectCode, action: 'created' })
+        } else if (row.projectId && smartInputs) {
+          // Optimistic concurrency: do not overwrite a project edited after review.
+          let query = supabase.from('projects')
+            .update(changedOfficialPayload(row.changes || [], new Date().toISOString()))
+            .eq('id', row.projectId)
+          query = row.expectedUpdatedAt === null
+            ? query.is('updated_at', null)
+            : query.eq('updated_at', row.expectedUpdatedAt!)
+          const { data, error } = await query.select('id')
+          if (error) throw error
+          if (data?.length !== 1) throw new Error('Project was changed or is no longer accessible. Re-prepare before retrying.')
+          result.updated += 1
+          result.smartChanges?.push({ projectCode: row.record.projectCode, action: 'updated', changes: row.changes })
         } else if (row.projectId) {
           const { error } = await supabase
             .from('projects')
@@ -581,6 +731,8 @@ export default function SubayImport() {
       setErrorMessage(
         `Source rows are safely archived. Project import completed with ${result.errors.length} row error(s). Review the result summary below.`,
       )
+    } else if (smartInputs) {
+      setSuccessMessage(`Smart Import finished: ${result.created} created, ${result.updated} updated, ${result.unchanged} unchanged, ${result.skipped} skipped. ${sourceRowsToKeep.length.toLocaleString()} source rows archived.`)
     } else if (stats.importable === 0) {
       setSuccessMessage(
         `${sourceRowsToKeep.length.toLocaleString()} genuine project source rows were archived. No project rows were eligible for the active PMS10 list.`,
@@ -592,7 +744,8 @@ export default function SubayImport() {
     }
   }
 
-  function resetImport() {
+  function clearReview() {
+    setSmartInputs(null)
     setFileName('')
     setPreviewRows([])
     setSourceRows([])
@@ -606,6 +759,32 @@ export default function SubayImport() {
       fileInputRef.current.value = ''
     }
   }
+
+  function resetImport() {
+    if (loading || importing) return
+    clearReview()
+    setSmartPanelKey(key => key + 1)
+  }
+
+  // If this desktop-only workflow is resized to mobile, discard the staged
+  // review once idle. A confirmed import already in progress may finish.
+  useEffect(() => {
+    if (isDesktop || !smartInputs || loading || importing) return
+    // Schedule outside the render cycle, and cancel if the viewport changes.
+    const timer = setTimeout(() => {
+      setSmartInputs(null)
+      setFileName('')
+      setPreviewRows([])
+      setSourceRows([])
+      setIssues([])
+      setDetectedSheets([])
+      setErrorMessage('')
+      setSuccessMessage('')
+      setImportResult(null)
+      setSmartPanelKey(key => key + 1)
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [isDesktop, smartInputs, loading, importing])
 
   if (!isAdmin) {
     return (
@@ -651,7 +830,7 @@ export default function SubayImport() {
         </section>
       )}
 
-      {isDesktop && <SubayAutoSyncPilot />}
+      {isDesktop && <SubayAutoSyncPilot key={smartPanelKey} disabled={loading || importing} onPrepare={handleSmartPrepare} onClear={() => { if (smartInputs) clearReview() }} />}
 
       <section className="subay-import-card subay-import-upload-card">
         <div className="subay-import-upload-copy">
@@ -686,7 +865,14 @@ export default function SubayImport() {
         </div>
       </section>
 
-      <section className="subay-import-summary-grid" aria-label="Import preview summary">
+      {smartInputs && isDesktop && (
+        <section className="subay-import-sheet-note">
+          <strong>Combined Smart Import review</strong>
+          {smartInputs.map(input => <p key={input.name}>{input.name} — {input.parsed.sourceRows.length.toLocaleString()} source rows</p>)}
+          <p>Expand the official field changes for each matched record. Blocked identity changes can be reviewed in the single-file importer. Confirm all source counts before approval.</p>
+        </section>
+      )}
+      <section className={`subay-import-summary-grid${smartInputs && isDesktop ? ' smart-summary' : ''}`} aria-label="Import preview summary">
         <article className="subay-import-summary-card">
           <span>Total Projects</span>
           <strong>{stats.total}</strong>
@@ -703,8 +889,9 @@ export default function SubayImport() {
           <span>Link / Reconcile</span>
           <strong>{stats.link}</strong>
         </article>
+        {smartInputs && isDesktop && <article className="subay-import-summary-card"><span>Unchanged</span><strong>{stats.unchanged}</strong></article>}
         <article className="subay-import-summary-card red">
-          <span>Invalid</span>
+          <span>{smartInputs && isDesktop ? 'Blocked' : 'Invalid'}</span>
           <strong>{stats.invalid}</strong>
         </article>
       </section>
@@ -772,18 +959,20 @@ export default function SubayImport() {
           </div>
 
           <div className="subay-import-table-actions">
-            <button type="button" className="subay-import-secondary-btn" onClick={resetImport}>
+            <button type="button" className="subay-import-secondary-btn" onClick={resetImport} disabled={loading || importing}>
               Reset
             </button>
             <button
               type="button"
               className="subay-import-primary-btn"
               onClick={handleConfirmImport}
-              disabled={loading || importing || sourceRows.length === 0}
+              disabled={loading || importing || sourceRows.length === 0 || Boolean(smartInputs && (!isDesktop || importResult))}
             >
               {importing
                 ? 'Importing...'
-                : stats.importable === 0
+                : smartInputs && importResult
+                  ? 'Import finished — reset to start again'
+                  : stats.importable === 0
                   ? `Keep Source Rows (${sourceRows.length})`
                   : `Confirm Import (${stats.importable})`}
             </button>
@@ -827,6 +1016,16 @@ export default function SubayImport() {
                         {row.actionLabel}
                       </span>
                       {row.issue && <small>{row.issue}</small>}
+                      {isDesktop && smartInputs && Boolean(row.changes?.length) && (
+                        <details className="subay-smart-field-changes">
+                          <summary>Review {row.changes?.length} changes</summary>
+                          {row.changes?.map(change => <div key={change.field}>
+                            <strong>{change.field.replaceAll('_', ' ')}</strong>
+                            <small>Before: {change.before == null ? 'Not recorded' : String(change.before)}</small>
+                            <small>After: {change.after == null ? 'Not recorded' : String(change.after)}</small>
+                          </div>)}
+                        </details>
+                      )}
                     </td>
                     <td>
                       <strong>{row.record.projectCode}</strong>
@@ -906,6 +1105,12 @@ export default function SubayImport() {
             </div>
           </div>
 
+          {isDesktop && importResult.smartChanges && (
+            <div className="subay-smart-result">
+              <p>{importResult.unchanged} unchanged project(s) — no project write was made for them.</p>
+              <button type="button" className="subay-import-secondary-btn" onClick={() => downloadSmartChanges(importResult)}>Download applied change log</button>
+            </div>
+          )}
           {importResult.errors.length > 0 && (
             <div className="subay-import-error-list">
               {importResult.errors.slice(0, 10).map((message) => (
