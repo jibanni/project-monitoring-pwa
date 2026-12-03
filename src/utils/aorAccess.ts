@@ -1,7 +1,7 @@
 import {
   getCanonicalProjectLgu,
   getCanonicalProjectProvinceOrHuc,
-} from '../data/region10Directory'
+} from '../data/region10Directory.ts'
 
 export type AorProjectLike = {
   province?: unknown

@@ -5,7 +5,8 @@ import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import { useSubaybayanOfficialProjects } from '../hooks/useSubaybayanOfficialProjects'
 import type { RpmesViewSession } from '../lib/rpmesViewSession'
 import type { SharedProjectRow } from '../lib/projectDataCache'
-import { filterProjectsByAor, type AorProjectLike } from '../utils/aorAccess'
+import { type AorProjectLike } from '../utils/aorAccess'
+import { filterReportingProjects } from '../utils/reportingAor'
 
 export default function RpmesComparison() {
   const desktop = useDesktopViewport()
@@ -19,6 +20,6 @@ function DesktopComparison() {
   const auth = useAuth()
   const viewSession = useOutletContext<RpmesViewSession>()
   const { officialProjects, source, refreshProjects } = useSubaybayanOfficialProjects<SharedProjectRow & AorProjectLike>()
-  return <RpmesStatusComparison officialProjects={filterProjectsByAor(officialProjects, auth)}
+  return <RpmesStatusComparison officialProjects={filterReportingProjects(officialProjects, auth)}
     projectSource={source} refreshProjects={refreshProjects} viewSession={viewSession} />
 }

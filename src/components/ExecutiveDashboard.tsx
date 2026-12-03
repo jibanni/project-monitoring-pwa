@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getCanonicalProjectProvinceOrHuc } from '../data/region10Directory'
+import type { ReportingScope } from '../utils/reportingAor'
 import { getPmsProjectStatus, getPmsRiskLevel } from '../utils/projectStatus'
 import { getLatestSubayMonthlyUpdate } from '../utils/subayMonthlyUpdate'
 import { getPmsHighRiskCauses, HIGH_RISK_CAUSE_META, type HighRiskCauseKey } from '../utils/highRiskReasons'
@@ -15,6 +17,7 @@ import '../styles/executiveDashboardOriginalPolish.css'
 type ProjectRecord = Record<string, any>
 
 type ExecutiveDashboardProps = {
+  scope: ReportingScope
   projects: ProjectRecord[]
   officialProjects: ProjectRecord[]
   onOpenDetailed: () => void
@@ -300,16 +303,7 @@ function projectProvince(project: ProjectRecord) {
       project.local_government_unit,
   )
 
-  const combined = normalize(`${province} ${lgu}`)
-  if (combined.includes('cagayan de oro')) return 'Cagayan de Oro City'
-  if (combined.includes('iligan')) return 'Iligan City'
-  if (normalize(province).includes('bukidnon')) return 'Bukidnon'
-  if (normalize(province).includes('camiguin')) return 'Camiguin'
-  if (normalize(province).includes('lanao del norte')) return 'Lanao del Norte'
-  if (normalize(province).includes('misamis occidental')) return 'Misamis Occidental'
-  if (normalize(province).includes('misamis oriental')) return 'Misamis Oriental'
-
-  return province || 'Unspecified'
+  return getCanonicalProjectProvinceOrHuc(province, lgu) || 'Unspecified'
 }
 
 function projectFundingYear(project: ProjectRecord) {
@@ -767,14 +761,20 @@ export default function ExecutiveDashboard({
   officialProjects,
   onOpenDetailed,
   dataSource,
+  scope,
 }: ExecutiveDashboardProps) {
   const navigate = useNavigate()
   const highRiskKpiRef = useRef<HTMLButtonElement | null>(null)
   const highRiskCloseRef = useRef<HTMLButtonElement | null>(null)
   const executiveFilterMemory = useMemo(() => readExecutiveFilterMemory(), [])
-  const [selectedProvince, setSelectedProvince] = useState(
-    executiveFilterMemory.area || 'Region X',
-  )
+  const provinceOptions = useMemo(() => {
+    const allowed = [...scope.areas].sort(compareAreaNames)
+    return scope.regional ? ['Region X', ...allowed] : allowed.length > 1
+      ? ['Assigned AOR', ...allowed] : allowed
+  }, [scope])
+  const [requestedProvince, setSelectedProvince] = useState(executiveFilterMemory.area || '')
+  const selectedProvince = provinceOptions.includes(requestedProvince) ? requestedProvince : provinceOptions[0] || 'No assigned AOR'
+  const displayArea = !scope.regional && scope.lguScoped && scope.areas.length === 1 ? scope.label : selectedProvince
   const [selectedFundingYears, setSelectedFundingYears] = useState<string[]>(
     () => initialFundingYears(executiveFilterMemory),
   )
@@ -791,6 +791,7 @@ export default function ExecutiveDashboard({
 
   useEffect(() => {
     if (dataSource !== 'official') return
+    if (!scope.regional) { setOfficialImportChecked(true); return }
     let active = true
     void (async () => {
       const { data, error } = await supabase
@@ -806,7 +807,7 @@ export default function ExecutiveDashboard({
       if (active) setOfficialImportChecked(true)
     })
     return () => { active = false }
-  }, [dataSource])
+  }, [dataSource, scope.regional])
   const [isDesktopExplorer, setIsDesktopExplorer] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches)
 
   useEffect(() => {
@@ -896,27 +897,8 @@ export default function ExecutiveDashboard({
     }
   }, [selectedProvince, selectedFundingYears, selectedProgram])
 
-  const provinceOptions = useMemo(() => {
-    const values = Array.from(
-      new Set(
-        projects
-          .map(projectProvince)
-          .filter(
-            (value) =>
-              value && value !== 'Unspecified' && value !== 'Region X',
-          ),
-      ),
-    ).sort(compareAreaNames)
-
-    return ['Region X', ...values]
-  }, [projects])
-
-  useEffect(() => {
-    if (!provinceOptions.includes(selectedProvince)) setSelectedProvince('Region X')
-  }, [provinceOptions, selectedProvince])
-
   const provinceProjects = useMemo(() => {
-    if (selectedProvince === 'Region X') return projects
+    if (selectedProvince === 'Region X' || selectedProvince === 'Assigned AOR') return projects
     return projects.filter((project) => projectProvince(project) === selectedProvince)
   }, [projects, selectedProvince])
 
@@ -1070,7 +1052,7 @@ export default function ExecutiveDashboard({
       if (selectedProgram === 'All LGSF') return LGSF_PROGRAMS.has(baseFundingProgram(program))
       return selectedProgram === program
     })
-    return AREA_ORDER.slice(1).map((name) => {
+    return scope.areas.map((name) => {
       const areaProjects = filtered.filter((project) => projectProvince(project) === name)
       return {
         name,
@@ -1078,7 +1060,7 @@ export default function ExecutiveDashboard({
         completed: areaProjects.filter((project) => getPmsProjectStatus(project) === 'Completed').length,
       }
     })
-  }, [projects, selectedFundingYears, selectedProgram])
+  }, [projects, selectedFundingYears, selectedProgram, scope.areas])
 
   const totalCost = useMemo(
     () =>
@@ -1281,7 +1263,7 @@ export default function ExecutiveDashboard({
   const areaCarouselItems = useMemo(() => {
     if (!provinceOptions.length) return []
 
-    const offsets = [-2, -1, 0, 1, 2]
+    const offsets = provinceOptions.length === 1 ? [0] : provinceOptions.length === 2 ? [0, 1] : provinceOptions.length === 3 ? [-1, 0, 1] : provinceOptions.length === 4 ? [-1, 0, 1, 2] : [-2, -1, 0, 1, 2]
     return offsets.map((offset) => {
       const index = (currentAreaIndex + offset + provinceOptions.length) % provinceOptions.length
       return {
@@ -1355,7 +1337,7 @@ export default function ExecutiveDashboard({
     try {
       const { exportExecutiveDashboardPdf } = await import('../utils/executiveDashboardPdf')
       await exportExecutiveDashboardPdf(scopedProjects, {
-        area: selectedProvince,
+        area: displayArea,
         program: selectedProgram === 'GREEN, GREEN, GREEN' ? '3GP' : selectedProgram,
         fundingYears: selectedFundingYears,
         dataSource,
@@ -1452,7 +1434,7 @@ export default function ExecutiveDashboard({
                     aria-label={item.offset === 0 ? `${item.area}, selected reporting area` : `Show ${item.area}`}
                     title={item.area}
                   >
-                    {areaCarouselLabel(item.area)}
+                    {!scope.regional && scope.areas.length === 1 ? scope.label : areaCarouselLabel(item.area)}
                   </button>
                 )
               })}
@@ -1471,12 +1453,12 @@ export default function ExecutiveDashboard({
                   aria-label={item.offset === 0 ? `${item.area}, current area` : `Show ${item.area}`}
                   title={item.area}
                 >
-                  {areaCarouselLabel(item.area)}
+                  {!scope.regional && scope.areas.length === 1 ? scope.label : areaCarouselLabel(item.area)}
                 </button>
               ))}
             </div>
 
-            <span className="exec23-area-subtitle">{areaSubtitle(selectedProvince)}</span>
+            <span className="exec23-area-subtitle">{!scope.areas.length ? "No assigned AOR · contact your administrator" : scope.regional ? areaSubtitle(selectedProvince) : scope.lguScoped ? "Assigned LGU Portfolio" : "Assigned AOR Portfolio"}</span>
             <small className="exec23-area-scope">
               {fundingYearScopeLabel(selectedFundingYears)} · {programDisplayLabel(selectedProgram)}
             </small>

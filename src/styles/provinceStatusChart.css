@@ -149,3 +149,8 @@
   .pms110-province-breakdown li i { width: 8px; height: 8px; border-radius: 2px; }
   .pms110-province-breakdown li > span:last-child { text-align: right; color: #526a81; }
 }
+@media (min-width:1024px) {
+  .pms110-scope-pie { flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px; padding:20px 8px; }
+  .pms110-scope-title { margin:0; color:#526a81; font-size:13px; font-weight:500; }
+  .pms110-scope-pie .pms110-province-breakdown { grid-template-columns:minmax(125px, min(42%, 220px)) minmax(0,1fr); gap:clamp(12px,2vw,24px); }
+}

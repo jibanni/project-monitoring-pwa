@@ -9,13 +9,14 @@ const regular = 'fixture-rpmes-regular-id-0001'
 const ua = 'fixture-rpmes-ua-id-00000001'
 const legacy = 'fixture-rpmes-legacy-id-00001'
 
-test('exposes five provinces for each of the two variants in a year', () => {
+test('exposes five provinces and two independent HUCs for each of the two variants in a year', () => {
   const slots = rpmesLinkSlots('2026')
-  assert.equal(slots.length, 10)
-  assert.equal(new Set(slots.map(({ key }) => key)).size, 10)
+  assert.equal(slots.length, 14)
+  assert.equal(new Set(slots.map(({ key }) => key)).size, 14)
   assert.deepEqual(slots.filter(({ province }) => province === 'Camiguin').map(({ label, key }) => [label, key]), [
     ['SBDP', '2026:Camiguin'], ['SBDP-UA', '2026-UA:Camiguin'],
   ])
+  assert.deepEqual(slots.filter(({ province }) => province === 'Iligan City').map(({ key }) => key), ['2026:Iligan City', '2026-UA:Iligan City'])
   assert.deepEqual(rpmesLinkSlots('2026-UA'), [])
 })
 

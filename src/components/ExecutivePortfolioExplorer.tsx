@@ -205,7 +205,7 @@ export default function ExecutivePortfolioExplorer({
         </span>
         <nav className="exec-insights-links" aria-label="Dashboard analysis">
           <button type="button" onClick={() => open('search')}>Search Projects</button>
-          <button type="button" onClick={() => open('areas')}>Compare Areas</button>
+          {areas.length > 1 && <button type="button" onClick={() => open('areas')}>Compare Areas</button>}
           <button type="button" onClick={() => open('alerts')}>
             Monitoring Alerts <span aria-label={NUMBER.format(alerts.unique) + ' projects with alerts'}>{NUMBER.format(alerts.unique)}</span>
           </button>

@@ -1,14 +1,15 @@
-import { useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { FormEvent } from 'react'
 import RpmesLinkManager from './RpmesLinkManager'
 import { useAuth } from '../context/AuthContext'
 import type { RpmesSheetData, RpmesViewSession } from '../lib/rpmesViewSession'
 import { getCanonicalProjectLgu } from '../data/region10Directory'
-import { canViewProject } from '../utils/aorAccess'
+import { canViewReportingProject, reportingScope, type ReportingScope } from '../utils/reportingAor'
+import { supabase } from '../lib/supabase'
 import { getPmsProjectStatus } from '../utils/projectStatus'
 import {
-  DEFAULT_RPMES_PROGRAM, parseRpmesValues, readRpmesSourceLinks, resolveRpmesSheet, rpmesCsvUrl,
-  rpmesProvince, rpmesSourceKey, rpmesSpreadsheetId, rpmesWorkbookSource, RPMES_PROVINCES,
+  DEFAULT_RPMES_PROGRAM, readRpmesSourceLinks, resolveRpmesSheet,
+  rpmesProvince, rpmesSourceKey, rpmesSpreadsheetId, RPMES_PROVINCES,
   rpmesOfficialCohort, rpmesYearOptions, SUMMARY_COLUMNS, summarizeByLgu, text,
   type RpmesCohort, type RpmesProvince, type RpmesSourceKey, type RpmesSourceLinks, type StatusEntry,
 } from '../utils/rpmesStatusComparison'
@@ -60,19 +61,23 @@ function readLinks(storageKey: string, legacyKey: string) {
   return readRpmesSourceLinks(saved(storageKey), saved(legacyKey))
 }
 
-async function loadRpmes(province: RpmesProvince, cohort: RpmesCohort, program: string, spreadsheetId: string): Promise<RpmesSheetData> {
-  const response = await fetch(rpmesCsvUrl(spreadsheetId), {
-    credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(15_000),
-  })
-  if (!response.ok || !response.headers.get('content-type')?.includes('text/csv')) {
-    throw new Error('The spreadsheet could not be read. Check that you entered a viewable Google Sheets link.')
-  }
-  const csv = await response.text()
-  if (csv.length > 1_000_000) throw new Error('Unexpected sheet size.')
-  const { read, utils } = await import('xlsx')
-  const workbook = read(csv, { type: 'string', raw: true })
-  const values = utils.sheet_to_json<unknown[]>(workbook.Sheets[workbook.SheetNames[0]], { header: 1, raw: true, defval: '' })
-  return { rows: parseRpmesValues(values, province, cohort, program), checkedAt: new Date(), spreadsheetId }
+type SourceMetadata = { key: RpmesSourceKey; version: string; inherited: boolean }
+type SharedCatalog = { scope: ReportingScope; sources: SourceMetadata[] }
+async function sharedRequest<T>(body: object): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('rpmes-shared', { body })
+  if (error || !data || data.error) throw new Error(data?.error || error?.message || 'Shared RPMES service unavailable.')
+  return data as T
+}
+async function loadRpmes(province: RpmesProvince, cohort: RpmesCohort): Promise<RpmesSheetData> {
+  const data = await sharedRequest<{ rows: StatusEntry[]; checkedAt: string; sourceVersion: string }>({ action: 'read', area: province, cohort })
+  // spreadsheetId is an opaque server version in this scoped session, not a raw workbook ID.
+  return { rows: data.rows, checkedAt: new Date(data.checkedAt), spreadsheetId: data.sourceVersion }
+}
+
+async function readSharedAdminLinks() {
+  const { data, error } = await supabase.from('pms10_rpmes_links').select('source_key,spreadsheet_id')
+  if (error) throw new Error(error.message)
+  return readRpmesSourceLinks(Object.fromEntries((data || []).map(row => [row.source_key, row.spreadsheet_id])), {})
 }
 
 export default function RpmesStatusComparison({ officialProjects, projectSource, refreshProjects, viewSession }: Props) {
@@ -80,9 +85,60 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
   const storageKey = `pms10:rpmes-links:v2:${auth.user?.id}`
   const legacyKey = `pms10:rpmes-links:v1:${auth.user?.id}`
   const view = useSyncExternalStore(viewSession.subscribe, viewSession.getSnapshot)
-  const { reportingYear, isUa, selected, sheets, errors, loading, differencesOnly } = view
-  const [initialLinks] = useState(() => readLinks(storageKey, legacyKey))
-  const links = view.links ?? initialLinks
+  const { reportingYear, isUa, selected: storedSelection, sheets, errors, loading, differencesOnly } = view
+  const links = view.links ?? {}
+  const localScope = useMemo(() => reportingScope(auth), [auth])
+  const [catalog, setCatalog] = useState<SharedCatalog | null>(null)
+  const [catalogLoading, setCatalogLoading] = useState(true)
+  const [catalogError, setCatalogError] = useState('')
+  const [migrationError, setMigrationError] = useState('')
+  const allowed = RPMES_PROVINCES.filter(province => localScope.areas.includes(province) && (!catalog || catalog.scope.areas.includes(province)))
+  const selected = allowed.includes(storedSelection as RpmesProvince) ? storedSelection : allowed.length === 1 ? allowed[0] : ''
+  const requested = selected ? [selected] : allowed
+
+  async function refreshCatalog() {
+    const data = await sharedRequest<SharedCatalog>({ action: 'catalog' })
+    setCatalog(data)
+    setCatalogError('')
+    return data
+  }
+
+  async function initializeLinks() {
+    setCatalogLoading(true)
+    setCatalogError('')
+    setMigrationError('')
+    try {
+      if (auth.isAdmin) {
+        try {
+          const saved = await readSharedAdminLinks()
+          const local = readLinks(storageKey, legacyKey)
+          // Import older browser-only admin settings once, preserving central
+          // records (including explicit nulls) and never replacing newer choices.
+          const missing = Object.entries(local).filter(([key]) => /^20\d{2}(?:-UA)?:/.test(key) && !Object.hasOwn(saved, key))
+          if (missing.length) {
+            const { error } = await supabase.from('pms10_rpmes_links').upsert(
+              missing.map(([source_key, spreadsheet_id]) => ({ source_key, spreadsheet_id })), { onConflict: 'source_key', ignoreDuplicates: true })
+            if (error) throw new Error(error.message)
+          }
+          viewSession.update({ links: missing.length ? await readSharedAdminLinks() : saved })
+        } catch (error) {
+          setMigrationError('Could not synchronize saved admin links. Check Admin Security, then retry. Your browser links have not been erased.')
+          // The shared comparison is still usable with the links already published.
+          try { viewSession.update({ links: await readSharedAdminLinks() }) } catch { /* stay empty */ }
+        }
+      }
+      await refreshCatalog()
+    } catch {
+      setCatalog(null)
+      setCatalogError('Unable to load administrator-managed RPMES links. Try again when online.')
+    } finally { setCatalogLoading(false) }
+  }
+
+  useEffect(() => {
+    void initializeLinks()
+    // Scoped sessions are keyed by account; re-entering refreshes shared links.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.user?.id, auth.isAdmin])
   const [importOpen, setImportOpen] = useState(false)
   const [managerOpen, setManagerOpen] = useState(false)
   const [importProvince, setImportProvince] = useState<RpmesProvince | ''>('')
@@ -100,21 +156,20 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
 
   const official = useMemo(() => officialProjects.flatMap((project): StatusEntry[] => {
     const province = rpmesProvince(project.province, project.municipality)
-    if (!cohort || !province || rpmesOfficialCohort(project, program) !== cohort) return []
+    if (!cohort || !province || !canViewReportingProject(project, auth) || rpmesOfficialCohort(project, program) !== cohort) return []
     return [{ province, municipality: text(project.municipality), barangay: text(project.barangay), status: getPmsProjectStatus(project) }]
-  }), [officialProjects, cohort, program])
-  // Province labels are public metadata. Row-level AOR filtering still applies to both sources.
-  const requested = selected ? [selected] : RPMES_PROVINCES
-  const sourceFor = (province: RpmesProvince) => cohort ? resolveRpmesSheet(links, cohort, province, program) : undefined
-  const configured = requested.flatMap((province) => {
-    const source = cohort ? rpmesWorkbookSource(links, cohort, province, program) : undefined
-    return source && cohort ? [{ province, id: source.id, inheritedFrom: source.inheritedFrom, key: rpmesSourceKey(cohort, province, program) }] : []
+  }), [officialProjects, cohort, program, auth])
+  const metadataByKey = new Map((catalog?.sources || []).map(source => [source.key, source]))
+  const sourceFor = (province: RpmesProvince) => cohort ? metadataByKey.get(rpmesSourceKey(cohort, province, program)) : undefined
+  const configured = requested.flatMap(province => {
+    const source = sourceFor(province)
+    return source ? [{ province, ...source }] : []
   })
-  const missing = cohort ? requested.filter((province) => !sourceFor(province)) : []
+  const missing = cohort && catalog ? requested.filter(province => !sourceFor(province)) : []
   const failed = configured.filter(({ key }) => errors.includes(key))
-  const ready = projectSource === 'empty' ? [] : configured.filter(({ key, id }) => sheets[key]?.spreadsheetId === id && !errors.includes(key))
+  const ready = projectSource === 'empty' ? [] : configured.filter(({ key, version }) => sheets[key]?.spreadsheetId === version && !errors.includes(key))
   const readyProvinces = new Set(ready.map(({ province }) => province))
-  const rpmes = ready.flatMap(({ key }) => sheets[key]!.rows.filter((entry) => canViewProject(entry, auth)))
+  const rpmes = ready.flatMap(({ key }) => sheets[key]!.rows.filter(entry => canViewReportingProject(entry, auth)))
   const compared = summarizeByLgu(official.filter((entry) => readyProvinces.has(entry.province)), rpmes, getCanonicalProjectLgu)
   const differing = compared.filter((row) => SUMMARY_COLUMNS.some(({ key }) =>
     displayMetric(key, row.subay[key]) !== displayMetric(key, row.rpmes[key])))
@@ -136,81 +191,84 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
     setExportError(false)
   }
 
-  function saveManagedLinks(next: RpmesSourceLinks, changed: RpmesSourceKey[]) {
-    if (!auth.isAdmin || viewSession.getSnapshot().loading) return false
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next))
-    } catch {
+  async function saveManagedLinks(next: RpmesSourceLinks, changed: RpmesSourceKey[]) {
+    if (!auth.isAdmin || !changed.length) return false
+    const { error } = await supabase.from('pms10_rpmes_links').upsert(changed.map(source_key => ({
+      source_key, spreadsheet_id: next[source_key] ?? null, updated_at: new Date().toISOString(),
+    })), { onConflict: 'source_key' })
+    if (error) {
+      setNotice('Could not save shared links. Check Admin Security and your connection.')
       return false
     }
-    viewSession.update((previous) => {
+    viewSession.update(previous => {
       const retained = { ...previous.sheets }
-      changed.forEach((key) => delete retained[key])
-      return { links: next, sheets: retained, errors: previous.errors.filter((key) => !changed.includes(key)) }
+      changed.forEach(key => delete retained[key])
+      return { links: next, sheets: retained, errors: previous.errors.filter(key => !changed.includes(key)) }
     })
     setNotice('')
     setExportError(false)
+    try { await refreshCatalog() } catch { setCatalog(null); setCatalogError('Links saved. Retry to load the updated shared catalog.') }
     return true
   }
 
   async function runComparison() {
-    if (viewSession.getSnapshot().loading || !cohort || !configured.length) return
+    if (viewSession.getSnapshot().loading || !cohort || !requested.length) return
     viewSession.update({ loading: true })
     setNotice('')
     setExportError(false)
     try {
+      // Re-read the shared catalog so changes from the administrator apply
+      // without signing out or manually uploading a workbook.
+      const currentCatalog = await refreshCatalog()
+      const currentByKey = new Map(currentCatalog.sources.map(source => [source.key, source]))
+      const current = requested.flatMap(province => {
+        const source = currentByKey.get(rpmesSourceKey(cohort, province, program))
+        return source && currentCatalog.scope.areas.includes(province) ? [{ province, ...source }] : []
+      })
+      if (!current.length) {
+        setNotice('No shared workbook is linked for this selection.')
+        return
+      }
       const [results] = await Promise.all([
-        Promise.allSettled(configured.map(({ province, id }) => loadRpmes(province, cohort, program, id))),
+        Promise.allSettled(current.map(({ province }) => loadRpmes(province, cohort))),
         refreshProjects().catch(() => undefined),
       ])
       const failedKeys: RpmesSourceKey[] = []
       const next: Partial<Record<RpmesSourceKey, RpmesSheetData>> = {}
       results.forEach((result, index) => {
-        if (result.status === 'fulfilled') next[configured[index].key] = result.value
-        else failedKeys.push(configured[index].key)
+        if (result.status === 'fulfilled') next[current[index].key] = result.value
+        else failedKeys.push(current[index].key)
       })
-      viewSession.update((previous) => ({
+      viewSession.update(previous => ({
         sheets: { ...previous.sheets, ...next },
-        errors: [...previous.errors.filter((key) => !configured.some((source) => source.key === key)), ...failedKeys],
+        errors: [...previous.errors.filter(key => !current.some(source => source.key === key)), ...failedKeys],
       }))
-    } finally {
-      viewSession.update({ loading: false })
-    }
+    } catch {
+      setCatalog(null)
+      setCatalogError('Unable to refresh shared RPMES links. Please retry.')
+    } finally { viewSession.update({ loading: false }) }
   }
 
   async function importLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (viewSession.getSnapshot().loading || !cohort || !importProvince) return
+    if (!auth.isAdmin || viewSession.getSnapshot().loading || !cohort || !importProvince) return
     const province = importProvince
     const spreadsheetId = rpmesSpreadsheetId(importUrl)
     setImportError('')
     setNotice('')
-    if (!spreadsheetId) {
-      setImportError('Paste a valid Google Sheets spreadsheet link.')
-      return
-    }
+    if (!spreadsheetId) { setImportError('Paste a valid Google Sheets spreadsheet link.'); return }
     viewSession.update({ loading: true })
     try {
-      const data = await loadRpmes(province, cohort, program, spreadsheetId)
       const key = rpmesSourceKey(cohort, province, program)
-      const next = { ...links, [key]: spreadsheetId }
-      viewSession.update((previous) => ({
-        links: next, sheets: { ...previous.sheets, [key]: data },
-        errors: previous.errors.filter((item) => item !== key), selected: province,
-      }))
+      if (!await saveManagedLinks({ ...links, [key]: spreadsheetId }, [key])) {
+        setImportError('Could not save the shared link. Check Admin Security and try again.')
+        return
+      }
+      viewSession.update({ selected: province })
       setImportOpen(false)
       setImportUrl('')
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(next))
-        setNotice(`RPMES link imported for ${province} · ${comparisonLabel} and saved in this browser.`)
-      } catch {
-        setNotice(`RPMES link imported for ${province} · ${comparisonLabel} for this visit. Browser storage was unavailable.`)
-      }
-    } catch (error) {
-      setImportError(error instanceof Error && error.name === 'Error' ? error.message : 'Unable to read RPMES Form 2. Check the link and try again.')
-    } finally {
-      viewSession.update({ loading: false })
-    }
+      setNotice(`Shared RPMES link saved for ${province} · ${comparisonLabel}. Authorized accounts can now compare it.`)
+    } finally { viewSession.update({ loading: false }) }
   }
 
   async function exportComparison() {
@@ -241,7 +299,7 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
         [],
         ['Province / HUC', 'RPMES sheet read (PHT)', 'Google Sheets source'],
         ...ready.map(({ province, key }) => [province, dateLabel(sheets[key]!.checkedAt),
-          `https://docs.google.com/spreadsheets/d/${sheets[key]!.spreadsheetId}/edit`]),
+          auth.isAdmin && cohort && resolveRpmesSheet(links, cohort, province) ? `https://docs.google.com/spreadsheets/d/${resolveRpmesSheet(links, cohort, province)}/edit` : 'Administrator-managed RPMES workbook']),
         ...requested.filter((province) => !readyProvinces.has(province)).map((province) => [province, sourceFor(province) ? 'Not loaded; not included' : 'No RPMES link; not included']),
       ])
       notes['!cols'] = [25, 100, 95].map((wch) => ({ wch }))
@@ -289,19 +347,19 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
               setImportError('')
               setNotice('')
             }}>
-            <option value="">All 5 provinces + 2 HUCs</option>
-            {RPMES_PROVINCES.map((province) => <option key={province}>{province}</option>)}
+            <option value="" disabled={allowed.length === 1}>{localScope.regional ? "All 5 provinces + 2 HUCs" : allowed.length ? "All assigned areas" : "No assigned AOR"}</option>
+            {allowed.map((province) => <option key={province}>{province}</option>)}
           </select></label>
         </div>
         <button type="button" className="rpmes-primary rpmes-toolbar-button rpmes-compare-button"
           aria-label={ready.length ? 'Refresh comparison' : 'Compare statuses'}
           title={ready.length ? 'Refresh comparison' : 'Compare statuses'}
-          onClick={() => void runComparison()} disabled={loading || !configured.length}>
+          onClick={() => void runComparison()} disabled={loading || catalogLoading || !cohort || !requested.length}>
           <RpmesToolbarIcon name={ready.length ? 'refresh' : 'compare'} />
           {ready.length ? 'Refresh' : 'Compare'}
         </button>
         <div className="rpmes-actions rpmes-workbook-actions" role="group" aria-label="Workbook tools">
-          <button className="rpmes-secondary rpmes-toolbar-button" type="button" aria-label="Import RPMES Link" title="Import RPMES Link" aria-controls="rpmes-import-link" aria-expanded={importOpen} disabled={loading || !cohort}
+          {auth.isAdmin && <button className="rpmes-secondary rpmes-toolbar-button" type="button" aria-label="Import RPMES Link" title="Import RPMES Link" aria-controls="rpmes-import-link" aria-expanded={importOpen} disabled={loading || catalogLoading || !cohort}
             onClick={() => {
               if (!importOpen) {
                 setManagerOpen(false)
@@ -310,8 +368,8 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
                 setImportError('')
               }
               setImportOpen(!importOpen)
-            }}><RpmesToolbarIcon name="import" /><span className="rpmes-action-label">Import</span></button>
-          {auth.isAdmin && <button className="rpmes-secondary rpmes-toolbar-button" type="button" aria-label="Manage RPMES Links" title="Manage RPMES Links" aria-controls="rpmes-link-manager" aria-expanded={managerOpen} disabled={loading}
+            }}><RpmesToolbarIcon name="import" /><span className="rpmes-action-label">Import</span></button>}
+          {auth.isAdmin && <button className="rpmes-secondary rpmes-toolbar-button" type="button" aria-label="Manage RPMES Links" title="Manage RPMES Links" aria-controls="rpmes-link-manager" aria-expanded={managerOpen} disabled={loading || catalogLoading}
             onClick={() => {
               if (!managerOpen) setImportOpen(false)
               setManagerOpen(!managerOpen)
@@ -320,16 +378,19 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
             onClick={() => void exportComparison()}><RpmesToolbarIcon name="export" /><span className="rpmes-action-label">Excel</span></button>
         </div>
       </div>
-      {cohort && <div className="rpmes-link-status">
+      {!localScope.regional && <p className="rpmes-link-status">Assigned AOR: {localScope.label}{localScope.lguScoped && localScope.lgus.length > 1 ? ` · ${localScope.lgus.length} LGUs` : ''}. Only authorized rows are returned.</p>}
+      {catalogLoading && <p role="status">Loading shared RPMES links…</p>}
+      {(catalogError || migrationError) && <p role="alert">{catalogError || migrationError} <button type="button" disabled={catalogLoading || loading} onClick={() => void initializeLinks()}>Retry</button></p>}
+      {cohort && catalog && <div className="rpmes-link-status">
         <strong>{configured.length} of {requested.length} reporting {requested.length === 1 ? 'area' : 'areas'} linked</strong>
         {missing.length > 0 && <span>No link yet for {missing.join(', ')}. Unlinked areas are excluded from totals.</span>}
-        {configured.some(({ inheritedFrom }) => inheritedFrom) && <span>HUC sheets may use the linked provincial workbook; HUC projects are counted separately.</span>}
+        {configured.some(({ inherited }) => inherited) && <span>HUC sheets may use the linked provincial workbook; HUC projects are counted separately.</span>}
       </div>}
-      {auth.isAdmin && <RpmesLinkManager open={managerOpen} disabled={loading} yearOptions={yearOptions}
+      {auth.isAdmin && <RpmesLinkManager open={managerOpen} disabled={loading || catalogLoading} yearOptions={yearOptions}
         initialYear={reportingYear} links={links} onSave={saveManagedLinks} />}
-      {importOpen && <form id="rpmes-import-link" className="rpmes-import" onSubmit={importLink}>
+      {auth.isAdmin && importOpen && <form id="rpmes-import-link" className="rpmes-import" onSubmit={importLink}>
         <p><strong>Link a province or HUC workbook for {comparisonLabel}</strong></p>
-        <p>Use the standard RPMES Form 2 tab for this program and year. The sheet may contain both regular and UA projects. Only the selected funding type is compared. Links are saved in this browser.</p>
+        <p>Use the standard RPMES Form 2 tab for this program and year. The sheet may contain both regular and UA projects. Only the selected funding type is compared. Links are saved centrally for authorized PMS10 accounts and checked when compared.</p>
         <div className="rpmes-comparison-controls rpmes-import-fields">
           <label>RPMES reporting area <select aria-label="RPMES reporting area" value={importProvince} disabled={loading} required
             onChange={(event) => setImportProvince(event.target.value as RpmesProvince | '')}>
@@ -352,9 +413,9 @@ export default function RpmesStatusComparison({ officialProjects, projectSource,
     {exportError && <p role="alert">Could not export the comparison. Please try again.</p>}
     {projectSource === 'empty' && <p role="status">Waiting for official PMS10 project records.</p>}
     {!cohort && <p>Select a reporting year to compare project statuses.</p>}
-    {cohort && !configured.length && <div className="rpmes-empty">
+    {cohort && catalog && !configured.length && <div className="rpmes-empty">
       <strong>No RPMES workbook linked for this selection</strong>
-      <p>Use {auth.isAdmin && 'Manage RPMES Links or '}Import RPMES Link to add a workbook for {comparisonLabel}. A missing link does not mean there are zero projects.</p>
+      <p>{auth.isAdmin ? 'Use Manage RPMES Links or Import to add a workbook.' : 'Ask your administrator to link the workbook. You do not need to upload a link.'} A missing link does not mean there are zero projects.</p>
     </div>}
     {ready.length > 0 && <>
       {usingCachedProjects && <p role="status">PMS SubayBAYAN is showing cached records.</p>}

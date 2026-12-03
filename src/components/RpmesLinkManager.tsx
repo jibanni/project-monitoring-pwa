@@ -12,7 +12,7 @@ type Props = {
   yearOptions: readonly string[]
   initialYear: string
   links: RpmesSourceLinks
-  onSave: (next: RpmesSourceLinks, changed: RpmesSourceKey[]) => boolean
+  onSave: (next: RpmesSourceLinks, changed: RpmesSourceKey[]) => Promise<boolean>
 }
 
 export default function RpmesLinkManager({ open, disabled, yearOptions, initialYear, links, onSave }: Props) {
@@ -22,14 +22,16 @@ export default function RpmesLinkManager({ open, disabled, yearOptions, initialY
   const [invalidKeys, setInvalidKeys] = useState<RpmesSourceKey[]>([])
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [saving, setSaving] = useState(false)
+  const busy = disabled || saving
   const year = selectedYear !== null && (selectedYear === '' || yearOptions.includes(selectedYear)) ? selectedYear : initialYear
   const slotsByYear = useMemo(() => Object.fromEntries(yearOptions.map((item) => [item, rpmesLinkSlots(item)])), [yearOptions])
   const slots = slotsByYear[year] ?? []
   const draftCount = Object.keys(drafts).length
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (disabled) return
+    if (busy) return
     setError('')
     setNotice('')
     const result = prepareRpmesLinkSettings(links, Object.values(slotsByYear).flat(), drafts)
@@ -40,13 +42,19 @@ export default function RpmesLinkManager({ open, disabled, yearOptions, initialY
       setError(`Enter a valid Google Sheets link for FY ${first.year} · ${first.label} · ${first.province}.`)
       return
     }
-    if (result.changed.length && !onSave(result.next, result.changed)) {
-      setError('Your browser could not save the links. Your edits are still here so you can try again.')
+    setSaving(true)
+    try {
+      if (result.changed.length && !await onSave(result.next, result.changed)) {
+        setError('Unable to save shared links. Check Admin Security and try again. Your edits are retained.')
+        return
+      }
+    } catch {
+      setError('Unable to save shared links. Your edits are retained.')
       return
-    }
+    } finally { setSaving(false) }
     setDrafts({})
     const count = result.changed.length
-    setNotice(count ? `Saved ${count} RPMES link ${count === 1 ? 'change' : 'changes'} in this browser.` : 'No link changes to save.')
+    setNotice(count ? `Saved ${count} RPMES link ${count === 1 ? 'change' : 'changes'} for all authorized PMS10 accounts.` : 'No link changes to save.')
   }
 
   return <form id="rpmes-link-manager" className="rpmes-link-manager" aria-labelledby={`${id}-title`}
@@ -57,7 +65,7 @@ export default function RpmesLinkManager({ open, disabled, yearOptions, initialY
         <p>Paste or edit a Google Sheets link for each province, HUC, and program. HUCs can reuse their parent province's workbook if no separate link is set.</p>
       </div>
       <label className="rpmes-link-manager-year">Link reporting year
-        <select aria-label="Link reporting year" value={year} disabled={disabled} onChange={(event) => {
+        <select aria-label="Link reporting year" value={year} disabled={busy} onChange={(event) => {
           setSelectedYear(event.target.value)
           setNotice('')
         }}>
@@ -80,7 +88,7 @@ export default function RpmesLinkManager({ open, disabled, yearOptions, initialY
               aria-label={`${province} ${slot.label} FY ${year} link`}
               aria-invalid={invalidKeys.includes(slot.key)}
               type="url" maxLength={2048} placeholder="Paste Google Sheets link"
-              value={value} disabled={disabled} onChange={(event) => {
+              value={value} disabled={busy} onChange={(event) => {
                 const newValue = event.target.value
                 const savedValue = rpmesSheetLink(resolveRpmesSheet(links, slot.cohort, province))
                 setDrafts((previous) => {
@@ -100,16 +108,16 @@ export default function RpmesLinkManager({ open, disabled, yearOptions, initialY
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     <div className="rpmes-comparison-controls rpmes-link-manager-footer">
-      <p>Links are saved in this browser. Clear a field to remove that link. Workbooks are checked when you compare.</p>
+      <p>Links are saved for all authorized PMS10 accounts. Clear a field to remove that link. Workbooks are checked when you compare.</p>
       <div className="rpmes-actions">
         {draftCount > 0 && <span aria-live="polite">{draftCount} unsaved</span>}
-        <button type="button" disabled={disabled || !draftCount} onClick={() => {
+        <button type="button" disabled={busy || !draftCount} onClick={() => {
           setDrafts({})
           setInvalidKeys([])
           setError('')
           setNotice('')
         }}>Discard edits</button>
-        <button type="submit" className="rpmes-primary" disabled={disabled || !draftCount}>Save links</button>
+        <button type="submit" className="rpmes-primary" disabled={busy || !draftCount}>Save links</button>
       </div>
     </div>
   </form>

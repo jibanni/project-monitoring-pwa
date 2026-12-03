@@ -21,6 +21,7 @@ import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import ActionMenu from '../components/ActionMenu'
 import GisCoordinateEditor from '../components/GisCoordinateEditor'
 import { chooseMapCoordinate } from '../utils/projectCoordinates'
+import { canEditRegistryCoordinates } from '../utils/reportingAor'
 import MultiSelectFilter from '../components/MultiSelectFilter'
 import SingleSelectFilter from '../components/SingleSelectFilter'
 import { matchesMultiFilter, normalizeMultiFilterValue } from '../utils/multiFilter'
@@ -917,19 +918,16 @@ export default function ProjectMap() {
   }
 
   function openCoordinateEditor(project: MapProject) {
-    if (!auth.isAdmin) return
+    if (!canEditRegistryCoordinates(project, auth)) return
     setCoordinateNotice('')
     setCoordinateEditorProject(project)
   }
 
   async function saveRegistryCoordinates(latitude: number | null, longitude: number | null, preferRegistry: boolean) {
-    if (!auth.isAdmin || !coordinateEditorProject) throw new Error('Only approved administrators can edit registry GPS.')
+    if (!coordinateEditorProject || !canEditRegistryCoordinates(coordinateEditorProject, auth)) throw new Error('Coordinate editing is restricted to approved engineers, PEOs and administrators within their AOR.')
     if (!navigator.onLine) throw new Error('Reconnect to the internet to save coordinates.')
-    const { data: saved, error } = await supabase.from('projects')
-      .update({ latitude, longitude, registry_gps_override: preferRegistry, updated_at: new Date().toISOString() })
-      .eq('id', coordinateEditorProject.id)
-      .select('id, latitude, longitude, registry_gps_override')
-      .maybeSingle()
+    const { data: saved, error } = await supabase.rpc('pms10_correct_registry_gps', { p_id: coordinateEditorProject.id, p_lat: latitude, p_lng: longitude, p_prefer: preferRegistry })
+      .maybeSingle().overrideTypes<{ id: string; latitude: number | null; longitude: number | null; registry_gps_override: boolean }>()
     if (error || !saved) throw new Error(error?.message || 'Coordinates were not saved. Check your access and Admin Security.')
     if (toNumber(saved.latitude) !== latitude || toNumber(saved.longitude) !== longitude || saved.registry_gps_override !== preferRegistry) {
       throw new Error('The database did not accept the coordinate correction.')
@@ -1295,7 +1293,7 @@ export default function ProjectMap() {
       longitude: project.displayLongitude,
       locationSource: project.coordinateLabel,
       canUpdate: canUpdateProjectByAor(project, auth),
-      canEditCoordinates: auth.isAdmin,
+      canEditCoordinates: canEditRegistryCoordinates(project, auth),
       gps,
       alerts: getGisMonitoringAlerts(project),
     }
@@ -1348,10 +1346,10 @@ export default function ProjectMap() {
           popupclose: () => setSelectedPopupProjectId(current => current === project.id ? '' : current),
         }}
       >
-        <Popup className="pm-map-project-popup" minWidth={230} maxWidth={290}>
+        <Popup className="pm-map-project-popup" minWidth={275} maxWidth={330}>
           <div className="pm-map-popup">
             <h3>{project.project_name || 'Untitled Project'}</h3>
-            <p>{getProjectLocation(project)}</p>
+            <p className="pm-map-popup-location">{getProjectLocation(project)}</p>
             <div className="pm-map-popup-badges">
               <span className={getStatusClass(project.status)}>{project.status || 'No Status'}</span>
               <span className={getRiskClass(getComputedRiskLevel(project))}>{getComputedRiskLevel(project)}</span>
@@ -1363,7 +1361,7 @@ export default function ProjectMap() {
               <div><dt>Map GPS</dt><dd>{project.coordinateLabel}</dd></div>
             </dl>
             <Link to={`/projects/${encodeURIComponent(project.id)}`}>View Details</Link>
-            {auth.isAdmin && <button type="button" className="pm-gis-popup-edit" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button>}
+            {canEditRegistryCoordinates(project, auth) && <button type="button" className="pm-gis-popup-edit" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button>}
           </div>
         </Popup>
       </Marker>
@@ -1962,7 +1960,7 @@ export default function ProjectMap() {
                             </dl>
 
                             <Link to={`/projects/${project.id}`}>View Details</Link>
-                            {auth.isAdmin && <button type="button" className="pm-gis-popup-edit" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button>}
+                            {canEditRegistryCoordinates(project, auth) && <button type="button" className="pm-gis-popup-edit" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button>}
                           </div>
                         </Popup>
                       </CircleMarker>
@@ -2107,7 +2105,7 @@ export default function ProjectMap() {
 
                         <div className="pm-map-project-actions">
                           <Link to={`/projects/${project.id}`}>View</Link>
-                          {auth.isAdmin ? <button type="button" className="pm-gis-inline-edit" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button> : canUpdateProjectByAor(project, auth) && (
+                          {canEditRegistryCoordinates(project, auth) ? <button type="button" className="pm-gis-inline-edit" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button> : canUpdateProjectByAor(project, auth) && (
                             <Link to={`/projects/${project.id}/updates`}>Update GPS</Link>
                           )}
                         </div>
@@ -2144,7 +2142,7 @@ export default function ProjectMap() {
 
                       <div className="pm-gis-review-actions">
                         <Link to={`/projects/${project.id}`}>Open</Link>
-                        {auth.isAdmin && <button type="button" className="pm-gis-inline-edit" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button>}
+                        {canEditRegistryCoordinates(project, auth) && <button type="button" className="pm-gis-inline-edit" onClick={() => openCoordinateEditor(project)}>Edit coordinates</button>}
                       </div>
                     </article>
                   ))
@@ -2155,7 +2153,7 @@ export default function ProjectMap() {
         </section>
       </main>
 
-      {coordinateEditorProject && auth.isAdmin && <GisCoordinateEditor
+      {coordinateEditorProject && canEditRegistryCoordinates(coordinateEditorProject, auth) && <GisCoordinateEditor
         key={coordinateEditorProject.id}
         project={coordinateEditorProject}
         onClose={() => setCoordinateEditorProject(null)}

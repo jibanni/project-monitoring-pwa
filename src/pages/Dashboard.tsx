@@ -19,7 +19,8 @@ import { useOnsiteProjectSnapshots } from '../hooks/useOnsiteProjectSnapshots'
 import { useAuth } from '../context/AuthContext'
 import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import { readPageView, removePageView, writePageView } from '../lib/pageViewMemory'
-import { filterProjectsByAor, type AorProjectLike } from '../utils/aorAccess'
+import { type AorProjectLike } from '../utils/aorAccess'
+import { filterReportingProjects, reportingScope, canViewReportingProject } from '../utils/reportingAor'
 import {
   getPmsPhysicalAccomplishment,
   getPmsProjectStatus,
@@ -699,6 +700,7 @@ export default function Dashboard() {
   }, [navigate])
 
   const auth = useAuth()
+  const scope = useMemo(() => reportingScope(auth), [auth])
   const modalCloseTimerRef = useRef<number | null>(null)
   const modalBodyRef = useRef<HTMLDivElement | null>(null)
   const rememberedDrilldownRef = useRef(
@@ -719,10 +721,12 @@ export default function Dashboard() {
   } = useSubaybayanOfficialProjects<ProjectRecord>()
   const activeSource = isDesktopViewport ? dataSource : 'official'
   const showingActual = activeSource === 'onsite'
-  const { onsiteProjects } = useOnsiteProjectSnapshots(projects, showingActual)
+  const reportingMasterlist = useMemo(() => filterReportingProjects(projects, auth), [projects, auth])
+  const { onsiteProjects } = useOnsiteProjectSnapshots(reportingMasterlist, showingActual)
   const dashboardSourceProjects = showingActual ? onsiteProjects : isDesktopViewport ? officialProjects : projects
   const [storedDrilldown, setDrilldown] = useState<DrilldownState | null>(null)
-  const drilldown = storedDrilldown?.dataSource === activeSource ? storedDrilldown : null
+  const drilldown = useMemo(() => storedDrilldown?.dataSource === activeSource
+    ? { ...storedDrilldown, projects: storedDrilldown.projects.filter(project => canViewReportingProject(project, auth)) } : null, [storedDrilldown, activeSource, auth])
   const [isDrilldownClosing, setIsDrilldownClosing] = useState(false)
   const [drilldownVisibleCount, setDrilldownVisibleCount] = useState(
     rememberedDrilldownRef.current?.visibleCount || DRILLDOWN_PAGE_SIZE,
@@ -871,14 +875,14 @@ export default function Dashboard() {
   }
 
   const aorProjects = useMemo(() => {
-    return filterProjectsByAor(dashboardSourceProjects, auth)
+    return filterReportingProjects(dashboardSourceProjects, auth)
   }, [dashboardSourceProjects, auth])
 
   // Keep the authoritative SubayBAYAN masterlist available for PDF risk
   // remarks even when the display is switched to engineer On-Site snapshots.
   // Access scope remains identical to the selected dashboard's AOR.
   const officialAorProjects = useMemo(() => {
-    return filterProjectsByAor(officialProjects, auth)
+    return filterReportingProjects(officialProjects, auth)
   }, [officialProjects, auth])
 
   const filterOptions = useMemo(() => {
@@ -898,6 +902,17 @@ export default function Dashboard() {
       lgus: uniqueSortedTextValues(provinceFilteredProjects.map(getLguFilterValue)),
     }
   }, [aorProjects, dashboardFilters.province])
+
+  useEffect(() => {
+    if (loading) return
+    setDashboardFilters(current => {
+      const province = current.province !== ALL_FILTER_VALUE && !filterOptions.provinces.includes(current.province)
+        ? ALL_FILTER_VALUE : current.province
+      const lgu = current.lgu !== ALL_FILTER_VALUE && (province !== current.province || !filterOptions.lgus.includes(current.lgu))
+        ? ALL_FILTER_VALUE : current.lgu
+      return province === current.province && lgu === current.lgu ? current : { ...current, province, lgu }
+    })
+  }, [loading, filterOptions.provinces, filterOptions.lgus])
 
   const hasActiveDashboardFilters = useMemo(() => {
     return (
@@ -1599,7 +1614,7 @@ export default function Dashboard() {
               options={[
                 {
                   value: ALL_FILTER_VALUE,
-                  label: 'All Provinces/HUCs',
+                  label: scope.regional ? 'All Provinces/HUCs' : 'Assigned areas',
                 },
                 ...drilldownFilterOptions.provinces.map((province) => ({
                   value: province,
@@ -1721,7 +1736,8 @@ export default function Dashboard() {
       <>
         <div className={`pms-dashboard-view-stage is-executive ${viewTransitionPhase} ${viewTransitionDirection}`}>
           <ExecutiveDashboard
-            key={activeSource}
+            key={`${activeSource}:${auth.user?.id}:${scope.label}:${scope.areas.join("|")}`}
+            scope={scope}
             projects={aorProjects}
             officialProjects={officialAorProjects}
             dataSource={dataSource}
@@ -1780,7 +1796,7 @@ export default function Dashboard() {
         options={[
           {
             value: ALL_FILTER_VALUE,
-            label: 'All Provinces/HUCs',
+            label: scope.regional ? 'All Provinces/HUCs' : 'Assigned areas',
           },
           ...filterOptions.provinces.map((province) => ({
             value: province,
@@ -1829,7 +1845,7 @@ export default function Dashboard() {
         {!isDesktopViewport && (
           <section className="dashboard-hero">
             <div>
-              <p className="dashboard-eyebrow">DILG Region X</p>
+              <p className="dashboard-eyebrow">{scope.regional ? "DILG Region X" : scope.label}</p>
               <h1>PDMU Project Monitoring Dashboard</h1>
               <p>
                 Field-ready overview of implementation status, risk level, and
@@ -2122,7 +2138,7 @@ export default function Dashboard() {
                 </p>
                 <h2>
                   {isDesktopViewport
-                    ? 'Project Status by Province / HUC'
+                    ? scope.regional ? 'Project Status by Province / HUC' : 'Project Status in Your AOR'
                     : 'Projects by Risk Level'}
                 </h2>
               </div>
@@ -2135,7 +2151,7 @@ export default function Dashboard() {
             </div>
 
             {isDesktopViewport ? (
-              <ProvinceStatusChart projects={dashboardData.provinceStatusProjects} />
+              <ProvinceStatusChart projects={dashboardData.provinceStatusProjects} scopeLabel={scope.regional ? undefined : scope.label} />
             ) : (
               <>
                 <div className="dashboard-chart-area">

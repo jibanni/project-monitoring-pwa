@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { reportingScope } from '../utils/reportingAor'
 import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import AdvisoryTicker from './AdvisoryTicker'
 import NetworkBackdrop from './NetworkBackdrop'
@@ -694,8 +695,13 @@ export default function Layout({ children }: LayoutProps) {
   const mobileNavItems = visibleNavItems.filter((item) => !item.desktopOnly)
 
   const desktopPageMeta = useMemo(
-    () => getDesktopPageMeta(location.pathname),
-    [location.pathname],
+    () => {
+      const meta = getDesktopPageMeta(location.pathname)
+      if (location.pathname !== '/' && location.pathname !== '/dashboard') return meta
+      const scope = reportingScope(auth)
+      return { ...meta, eyebrow: scope.regional ? meta.eyebrow : scope.label }
+    },
+    [location.pathname, auth],
   )
 
   useEffect(() => {

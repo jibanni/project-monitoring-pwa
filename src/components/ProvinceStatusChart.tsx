@@ -17,7 +17,7 @@ function statusKey(status: string): StatusKey {
   return 'other'
 }
 
-export default function ProvinceStatusChart({ projects }: { projects: StatusProject[] }) {
+export default function ProvinceStatusChart({ projects, scopeLabel }: { projects: StatusProject[]; scopeLabel?: string }) {
   const rows = useMemo(() => {
     const grouped = new Map<string, StatusRow>()
     for (const project of projects) {
@@ -33,6 +33,18 @@ export default function ProvinceStatusChart({ projects }: { projects: StatusProj
   const dialogRef = useRef<HTMLDialogElement>(null)
   const selected = rows.find((row) => row.area === selectedArea)
   const maximum = Math.max(1, ...rows.map((row) => row.total))
+
+  if (scopeLabel !== undefined) {
+    const total: StatusRow = { area: scopeLabel, total: 0, completed: 0, ongoing: 0, prestart: 0, other: 0 }
+    for (const row of rows) {
+      total.total += row.total
+      for (const { key } of categories) total[key] += row[key]
+    }
+    return <div className="pms110-province-chart pms110-scope-pie">
+      <p className="pms110-scope-title">{scopeLabel} · Status breakdown</p>
+      {total.total > 0 ? <ProvinceStatusBreakdown row={total} /> : <p className="pms110-province-empty">No projects match your AOR and current filters.</p>}
+    </div>
+  }
 
   return (
     <div className="pms110-province-chart">
