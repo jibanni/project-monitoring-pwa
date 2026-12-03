@@ -1347,7 +1347,7 @@ export default function ProjectMap() {
           popupclose: () => setSelectedPopupProjectId(current => current === project.id ? '' : current),
         }}
       >
-        <Popup className="pm-map-project-popup pm-gis-desktop-project-popup" minWidth={310} maxWidth={350} maxHeight={430}>
+        <Popup className="pm-map-project-popup pm-gis-desktop-project-popup" minWidth={185} maxWidth={282} maxHeight={275}>
           <div className="pm-gis-popup-card">
             <header className="pm-gis-popup-heading">
               <h3>{project.project_name || 'Untitled Project'}</h3>

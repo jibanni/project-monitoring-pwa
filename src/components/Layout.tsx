@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import { reportingScope, canUseActualDashboard, permittedDashboardSource } from '../utils/reportingAor'
 import { useDesktopViewport } from '../hooks/useDesktopViewport'
 import AdvisoryTicker from './AdvisoryTicker'
+import LogoutConfirmationDialog from './LogoutConfirmationDialog'
 import NetworkBackdrop from './NetworkBackdrop'
 import { preloadRoute, scheduleRoutePreloads } from '../lib/routePreload'
 import { initializeSharedProjects, refreshSharedProjects } from '../lib/projectDataCache'
@@ -394,6 +395,7 @@ export default function Layout({ children }: LayoutProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const headerRef = useRef<HTMLElement | null>(null)
+  const logoutDialogRef = useRef<HTMLDialogElement>(null)
   const lastMobilePointerNavRef = useRef<{ path: string; at: number } | null>(null)
   const mobileViewportBaselineRef = useRef(0)
 
@@ -828,14 +830,14 @@ export default function Layout({ children }: LayoutProps) {
     '--app-sidebar-w': desktopSidebarCollapsed ? '78px' : '264px',
   } as CSSProperties
 
-  const handleLogout = async () => {
-    try {
-      if (typeof signOutFn === 'function') {
-        await signOutFn()
-      }
-    } finally {
-      navigate('/login', { replace: true })
-    }
+  const handleLogout = () => {
+    if (logoutDialogRef.current && !logoutDialogRef.current.open) logoutDialogRef.current.showModal()
+  }
+
+  const confirmLogout = async () => {
+    if (typeof signOutFn !== 'function') throw new Error('Logout unavailable')
+    await signOutFn()
+    navigate('/login', { replace: true })
   }
 
   const handleGlobalDashboardView = (nextView: DashboardViewMode) => {
@@ -1236,6 +1238,7 @@ export default function Layout({ children }: LayoutProps) {
   return (
     <>
       {appDesktopSidebar}
+      <LogoutConfirmationDialog dialogRef={logoutDialogRef} onConfirm={confirmLogout} />
       {headerPortalReady ? createPortal(appHeader, document.body) : appHeader}
       {headerPortalReady ? createPortal(appAdvisoryTicker, document.body) : appAdvisoryTicker}
       {headerPortalReady

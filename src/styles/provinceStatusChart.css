@@ -154,3 +154,18 @@
   .pms110-scope-title { margin:0; color:#526a81; font-size:13px; font-weight:500; }
   .pms110-scope-pie .pms110-province-breakdown { grid-template-columns:minmax(125px, min(42%, 220px)) minmax(0,1fr); gap:clamp(12px,2vw,24px); }
 }
+
+/* Provincial portfolios can contain 20+ LGUs; keep the adjacent status card level. */
+@media (min-width:1024px) {
+  .pms110-province-bars {display:grid;gap:9px;}
+  .pms110-lgus-chart .pms110-lgu-scope-note {
+    margin:0 0 10px;color:#526a81;font-size:11px;line-height:1.35;
+  }
+  .pms110-lgus-chart .pms110-province-bars {
+    max-height:250px;overflow-y:auto;overflow-x:hidden;padding:2px 6px 2px 0;
+    scrollbar-width:thin;scrollbar-gutter:stable;overscroll-behavior:contain;
+  }
+  .pms110-lgus-chart .pms110-province-row {min-height:23px;}
+  .pms110-lgus-chart .pms110-province-label {font-weight:550;}
+  .pms110-lgus-chart .pms110-province-axis {margin-right:52px;}
+}

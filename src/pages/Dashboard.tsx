@@ -36,6 +36,7 @@ import { matchesMultiFilter, normalizeMultiFilterValue } from '../utils/multiFil
 import {
   getCanonicalProjectLgu,
   getCanonicalProjectProvinceOrHuc,
+  isRegion10Huc,
 } from '../data/region10Directory'
 import '../styles/dashboardDrilldownFilters.css'
 import '../styles/dashboardFinancialAccomplishment.css'
@@ -44,6 +45,7 @@ import '../styles/filterUniformityV6.css'
 import ExecutiveDashboard from '../components/ExecutiveDashboard'
 import StartupSplash from '../components/StartupSplash'
 import ProvinceStatusChart from '../components/ProvinceStatusChart'
+import { geographicChartMode, geographicChartProjects } from '../utils/dashboardGeography'
 import '../styles/executiveDashboard.css'
 import '../styles/dashboardStatusDesktopRow.css'
 
@@ -1184,6 +1186,7 @@ export default function Dashboard() {
     return {
       provinceStatusProjects: visibleProjects.map((project) => ({
         area: getProvinceFilterValue(project) || 'Unassigned',
+        lgu: getLguFilterValue(project),
         status: getStatus(project),
       })),
       totalProjects: visibleProjects.length,
@@ -1216,6 +1219,12 @@ export default function Dashboard() {
       latestProjects,
     }
   }, [visibleProjects])
+
+  const geographicMode = geographicChartMode(auth, scope, dashboardFilters.province)
+  const geographicProjects = useMemo(
+    () => geographicChartProjects(dashboardData.provinceStatusProjects, geographicMode, scope),
+    [dashboardData.provinceStatusProjects, geographicMode, scope],
+  )
 
   const statCards = [
     {
@@ -2140,20 +2149,20 @@ export default function Dashboard() {
                 </p>
                 <h2>
                   {isDesktopViewport
-                    ? scope.regional ? 'Project Status by Province / HUC' : 'Project Status in Your AOR'
+                    ? geographicMode === 'province' ? 'Project Status by Province / HUC' : geographicMode === 'lgu' ? 'Project Status by LGU' : 'Project Status in Your AOR'
                     : 'Projects by Risk Level'}
                 </h2>
               </div>
 
               <span>
                 {isDesktopViewport
-                  ? `${formatCount(visibleProjects.length)} projects`
+                  ? `${formatCount(geographicProjects.length)} projects`
                   : `${formatCount(dashboardData.highRiskProjects.length)} high`}
               </span>
             </div>
 
             {isDesktopViewport ? (
-              <ProvinceStatusChart projects={dashboardData.provinceStatusProjects} scopeLabel={scope.regional ? undefined : scope.label} />
+              <ProvinceStatusChart projects={geographicProjects} scopeLabel={geographicMode === 'pie' ? (isRegion10Huc(dashboardFilters.province) ? dashboardFilters.province : scope.label) : undefined} groupByLgu={geographicMode === 'lgu'} />
             ) : (
               <>
                 <div className="dashboard-chart-area">

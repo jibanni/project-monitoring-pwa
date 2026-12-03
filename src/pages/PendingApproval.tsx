@@ -1,10 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import LogoutConfirmationDialog from '../components/LogoutConfirmationDialog'
 
 export default function PendingApproval() {
   const navigate = useNavigate()
   const { profile, signOut } = useAuth()
+  const logoutDialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     if (profile?.approved === true) {
@@ -39,7 +41,8 @@ export default function PendingApproval() {
         <strong>Approved:</strong> {String(profile?.approved)}
       </p>
 
-      <button onClick={handleLogout}>Logout</button>
+      <button type="button" onClick={() => logoutDialogRef.current?.showModal()}>Logout</button>
+      <LogoutConfirmationDialog dialogRef={logoutDialogRef} onConfirm={handleLogout} />
     </div>
   )
 }

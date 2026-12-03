@@ -17,7 +17,7 @@ function statusKey(status: string): StatusKey {
   return 'other'
 }
 
-export default function ProvinceStatusChart({ projects, scopeLabel }: { projects: StatusProject[]; scopeLabel?: string }) {
+export default function ProvinceStatusChart({ projects, scopeLabel, groupByLgu = false }: { projects: StatusProject[]; scopeLabel?: string; groupByLgu?: boolean }) {
   const rows = useMemo(() => {
     const grouped = new Map<string, StatusRow>()
     for (const project of projects) {
@@ -47,9 +47,11 @@ export default function ProvinceStatusChart({ projects, scopeLabel }: { projects
   }
 
   return (
-    <div className="pms110-province-chart">
+    <div className={`pms110-province-chart${groupByLgu ? ' pms110-lgus-chart' : ''}`}>
+      {groupByLgu && <p className="pms110-lgu-scope-note">Municipalities and component cities · PLGU projects shown separately</p>}
       {rows.length === 0 ? <p className="pms110-province-empty">No projects match the current filters.</p> : (
         <div className="pms110-province-rows">
+          <div className="pms110-province-bars" role="group" aria-label={groupByLgu ? 'LGU project status' : 'Province and HUC project status'}>
           {rows.map((row) => {
             const description = `${row.area}: ${row.total} projects. ${categories.map((item) => `${item.label}: ${row[item.key]}`).join('; ')}.`
             return (
@@ -70,14 +72,15 @@ export default function ProvinceStatusChart({ projects, scopeLabel }: { projects
               </button>
             )
           })}
+          </div>
           <div className="pms110-province-axis" aria-hidden="true"><span>0</span><span>{maximum.toLocaleString()} projects</span></div>
         </div>
       )}
-      {rows.length > 0 && <p className="pms110-province-hint">Select a province or HUC to see its status breakdown.</p>}
-      <dialog ref={dialogRef} className="pms110-province-dialog" aria-label={selected ? `${selected.area} project status` : 'Province or HUC project status'}
+      {rows.length > 0 && <p className="pms110-province-hint">{groupByLgu ? 'Select an LGU to see its status breakdown.' : 'Select a province or HUC to see its status breakdown.'}</p>}
+      <dialog ref={dialogRef} className="pms110-province-dialog" aria-label={selected ? `${selected.area} project status` : groupByLgu ? 'LGU project status' : 'Province or HUC project status'}
         onClose={() => setSelectedArea(null)}>
         <div className="pms110-province-dialog-heading">
-          <div><p>Project status breakdown</p><h3>{selected?.area || selectedArea || 'Province / HUC'}</h3></div>
+          <div><p>Project status breakdown</p><h3>{selected?.area || selectedArea || (groupByLgu ? 'LGU' : 'Province / HUC')}</h3></div>
           <button type="button" autoFocus onClick={() => dialogRef.current?.close()} aria-label="Close status breakdown">×</button>
         </div>
         {selected ? <ProvinceStatusBreakdown row={selected} />
