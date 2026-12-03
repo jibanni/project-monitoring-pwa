@@ -52,7 +52,7 @@
   /* Keep the new custom wordmark at the original compact title height. */
   html body #root .app-desktop-sidebar .app-sidebar-brand-copy > .app-sidebar-wordmark {
     display: block !important;
-    width: 86px !important;
+    width: 78px !important;
     max-width: 100% !important;
     height: auto !important;
     object-fit: contain;
