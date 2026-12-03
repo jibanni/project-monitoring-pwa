@@ -23,7 +23,7 @@ function chartsFor(account, area='All') {
   const scope = reportingScope(account)
   const mode = geographicChartMode(account,scope,area)
   const authorized = filterReportingProjects(projects,account).filter(p => area === 'All' || getCanonicalProjectProvinceOrHuc(p.province,p.municipality) === area)
-  return {scope,mode,rows:geographicChartProjects(authorized.map(p => ({area:getCanonicalProjectProvinceOrHuc(p.province,p.municipality),lgu:getCanonicalProjectLgu(p.province,p.municipality),status:p.status})),mode,scope)}
+  return {scope,mode,rows:geographicChartProjects(authorized.map(p => ({area:getCanonicalProjectProvinceOrHuc(p.province,p.municipality),lgu:getCanonicalProjectLgu(p.province,p.municipality),status:p.status})),mode,scope,area)}
 }
 
 test('PD and PEO provincial charts compare authorized LGUs and preserve PLGU totals', () => {
@@ -49,8 +49,30 @@ test('provincial engineers see only their assigned LGUs, including component cit
   assert.equal(chartsFor(auth('PO Engineer',{province:'Iligan City',municipality:'Iligan City'})).mode,'pie')
   assert.equal(chartsFor(auth('CD',{huc:'Iligan City'})).mode,'pie')
   assert.equal(chartsFor(auth('MLGOO',{province:'Lanao del Norte',municipality:'Tubod'})).mode,'pie')
+  assert.equal(chartsFor(auth('MLGOO',{province:'Lanao del Norte',municipality:'Tubod'}),'Lanao del Norte').mode,'pie')
   assert.equal(chartsFor(auth('Admin')).mode,'province')
   assert.equal(chartsFor(auth('RD')).mode,'province')
+})
+
+test('filtering a province drills regional accounts into municipal and component-city bars', () => {
+  for (const role of ['Admin','RD','ARD','PDMU Chief']) {
+    const unfiltered = chartsFor(auth(role))
+    assert.equal(unfiltered.mode,'province')
+    const filtered = chartsFor(auth(role),'Misamis Oriental')
+    assert.equal(filtered.mode,'lgu')
+    assert.deepEqual(filtered.rows.map(x=>x.area),['Tagoloan','Gingoog City'])
+    assert.equal(chartsFor(auth(role),'Iligan City').mode,'pie')
+    const ldn = chartsFor(auth(role),'Lanao del Norte')
+    assert.deepEqual(ldn.rows.map(x=>x.area),['Tubod','Tubod','Baloi','PLGU Lanao del Norte'])
+    assert.equal(ldn.rows.length,4)
+  }
+  const pd = auth('PD',{province:'Lanao del Norte'})
+  assert.equal(chartsFor(pd,'Misamis Oriental').rows.length,0,'AOR filter protects provincial accounts')
+  const po = auth('PO Engineer',{}, {poEngineerLguAssignments:[
+    {province:'Lanao del Norte',municipality:'Tubod',is_active:true},
+    {province:'Misamis Oriental',municipality:'Gingoog City',is_active:true},
+  ]})
+  assert.deepEqual(chartsFor(po,'Misamis Oriental').rows.map(x=>x.area),['Gingoog City'])
 })
 
 test('LGU chart renders clickable stacked bars, while HUC chart keeps the pie', async () => {

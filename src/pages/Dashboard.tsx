@@ -1147,8 +1147,8 @@ export default function Dashboard() {
 
   const geographicMode = geographicChartMode(auth, scope, dashboardFilters.province)
   const geographicProjects = useMemo(
-    () => geographicChartProjects(dashboardData.provinceStatusProjects, geographicMode, scope),
-    [dashboardData.provinceStatusProjects, geographicMode, scope],
+    () => geographicChartProjects(dashboardData.provinceStatusProjects, geographicMode, scope, dashboardFilters.province),
+    [dashboardData.provinceStatusProjects, geographicMode, scope, dashboardFilters.province],
   )
 
   const statCards = [
@@ -2076,7 +2076,7 @@ export default function Dashboard() {
                 </p>
                 <h2>
                   {isDesktopViewport
-                    ? geographicMode === 'province' ? 'Project Status by Province / HUC' : geographicMode === 'lgu' ? 'Project Status by LGU' : 'Project Status in Your AOR'
+                    ? geographicMode === 'province' ? 'Project Status by Province / HUC' : geographicMode === 'lgu' ? 'Project Status by Municipality / Component City' : 'Project Status in Your AOR'
                     : 'Projects by Risk Level'}
                 </h2>
               </div>

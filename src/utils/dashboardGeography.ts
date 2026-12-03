@@ -1,24 +1,34 @@
 import { getCanonicalRole, type AorAuthLike } from './aorAccess.ts'
-import { isRegion10Huc, REGION10_PROVINCE_NAMES } from '../data/region10Directory.ts'
+import { canonicalizeRegion10ProvinceOrHuc, isRegion10Huc, REGION10_PROVINCE_NAMES } from '../data/region10Directory.ts'
 import type { ReportingScope } from './reportingAor.ts'
 
 export type GeographicChartMode = 'province' | 'lgu' | 'pie'
 type GeographicStatusProject = { area: string; lgu: string; status: string }
 
 export function geographicChartMode(auth: AorAuthLike, scope: ReportingScope, areaFilter: string): GeographicChartMode {
-  if (scope.regional) return 'province'
+  const selectedArea = canonicalizeRegion10ProvinceOrHuc(areaFilter)
   const role = getCanonicalRole(auth.profile?.role)
   const provincial = ['PD', 'PO Engineer', 'PEO'].includes(role)
-  if (provincial && scope.areas.some(area => REGION10_PROVINCE_NAMES.includes(area)) && !isRegion10Huc(areaFilter)) {
+  const selectedProvince = REGION10_PROVINCE_NAMES.includes(selectedArea) && scope.areas.includes(selectedArea)
+
+  // A province filter is a geographic drill-down, not a single provincial bar.
+  // Regional and province-wide accounts see the constituent LGUs; an account
+  // restricted to one municipality still keeps its AOR status pie.
+  if (selectedProvince && (!scope.lguScoped || provincial)) return 'lgu'
+  if (isRegion10Huc(selectedArea) && scope.areas.includes(selectedArea)) return 'pie'
+  if (scope.regional) return 'province'
+  if (provincial && scope.areas.some(area => REGION10_PROVINCE_NAMES.includes(area))) {
     return 'lgu'
   }
   return 'pie'
 }
 
 /** The caller passes only AOR-authorized projects matching the current filters. */
-export function geographicChartProjects(projects: GeographicStatusProject[], mode: GeographicChartMode, scope: ReportingScope) {
+export function geographicChartProjects(projects: GeographicStatusProject[], mode: GeographicChartMode, scope: ReportingScope, areaFilter = '') {
   if (mode !== 'lgu') return projects.map(({ area, status }) => ({ area, status }))
-  const provinces = scope.areas.filter(area => REGION10_PROVINCE_NAMES.includes(area))
+  const selectedArea = canonicalizeRegion10ProvinceOrHuc(areaFilter)
+  const provinces = scope.areas.filter(area => REGION10_PROVINCE_NAMES.includes(area) &&
+    (!REGION10_PROVINCE_NAMES.includes(selectedArea) || area === selectedArea))
   const allowed = new Set(provinces)
   return projects.flatMap(({ area, lgu, status }) => {
     // HUCs are independent reporting areas even when the incoming province

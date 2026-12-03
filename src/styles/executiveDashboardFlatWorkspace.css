@@ -33,7 +33,9 @@
     display: flex;
     --exec-brand-size: clamp(16px, 1.25vw, 24px);
     flex-wrap: wrap;
-    align-items: center;
+    /* Align the bottom of the vector's capital letters with the text's
+       typographic baseline instead of centering two different line boxes. */
+    align-items: baseline;
     column-gap: 7px;
     row-gap: 3px;
     min-width: 0;

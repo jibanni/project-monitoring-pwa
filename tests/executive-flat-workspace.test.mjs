@@ -37,6 +37,7 @@ test('executive typography de-emphasizes explanations and legends while preservi
 test('executive identity title matches the wordmark optical size and weight', () => {
   const css = read('src/styles/executiveDashboardFlatWorkspace.css')
   assert.match(css, /--exec-brand-size: clamp\(16px, 1\.25vw, 24px\)/)
+  assert.match(css, /\.exec-brand-title \{[^}]*align-items: baseline;/)
   assert.match(css, /\.exec-brand-title \{[^}]*font-size: var\(--exec-brand-size\) !important;[^}]*font-weight: 850 !important;/)
   assert.match(css, /\.exec-brand-wordmark \{[^}]*height: calc\(var\(--exec-brand-size\) \* \.75\) !important;/)
   assert.match(css, /\.exec-brand-title-text \{[^}]*font-size: inherit !important;[^}]*font-weight: inherit !important;/)
